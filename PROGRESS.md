@@ -50,6 +50,20 @@ limit (the user flagged it); `render/parallel.py` still supports `--worker k/W` 
 
 ## Log
 
+- 2026-11-28 21:16-22:05 UTC (window 2): container had been restarted while paused (untracked
+  `nohup` work dies with it) -> long renders now run as tracked background tasks, relaunched every
+  2 h; `render/parallel.py` resumes from existing frames.
+  Lookdev: hero cell lights-out look (focused 10 W vision bar light, dimmed LED bars, dark LOD hall,
+  per-cut EV), contact sheet of all 23 cuts (`review/contact_sheet.png`) and two fix rounds:
+  2b dropped (separation happens under the foil; bricks are shown in the SPI macro 2c), 4b board was
+  buried inside the reflow lower body (fixed), 6d camera rides the dispenser (needle rig), exit shot
+  boxes now lit by a strip light and collected after the line end, 5a/7b/8c/10b reframed.
+  Budget measured (warm, uncontended): 8 spp 1080p = 90 s/frame; after light-path cuts, no light
+  sampling on minor emitters and 4 spp: 48 s @1080p, 24 s @1440x810 (4 jobs x 1 thread ~23.5 s).
+  Decision: render 1440x810, 4 spp + OIDN HIGH, 30 fps for real-time cuts up to 50 mm, 60 fps for
+  macro/slow-motion; 1,764 frames x ~24 s ~= 11.8 h. Edits upscale (Lanczos) to 1080p30 (review)
+  and 2160p60 (final). Full render started 22:05 UTC (`out/render_progress.log`).
+
 - 2026-11-28 18:20 UTC: paused at the user's usage limit (97 %). Resume scheduled 21:15 UTC.
   M2: mainboard, BTB, screws, adhesive = 0 collisions (back glass + press were rendering).
 
