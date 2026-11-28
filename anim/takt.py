@@ -7,6 +7,7 @@ slot n mod S and hold it S takts). A finished phone leaves the line every takt.
 import functools
 import math
 
+from anim.profiles import SCurve
 from anim.spec import S
 
 PARALLEL_KINDS = {"test_rack", "camera_test", "display_test", "board_tester", "leak_test"}
@@ -25,7 +26,7 @@ class Station:
         self.x0 = self.x1 = 0.0
         self.offset_s = 0.0
         self.dwell_s = 0.0
-        self.module = None  # placement module index
+        self.module = d.get("module")  # placement module index
 
     @property
     def xc(self):
@@ -33,6 +34,16 @@ class Station:
 
     def __repr__(self):
         return f"<Station {self.id} x={self.x0:.2f}..{self.x1:.2f} slots={self.slots} off={self.offset_s:.1f}>"
+
+
+def conveyor_params(stage, spec=None):
+    sp = spec or S()
+    m = sp["machines"]
+    if stage in SMT_STAGES:
+        b = m["board_conveyor"]
+        return {"v": b["speed_mps"], "a": b["accel_mps2"], "j": b["jerk_mps3"], "queue_m": b["queue_m"], "slack": b["queue_slack_s"]}
+    p = m["pallet_conveyor"]
+    return {"v": p["belt_speed_mps"], "a": p["accel_mps2"], "j": p["jerk_mps3"], "queue_m": p["queue_m"], "slack": p["queue_slack_s"]}
 
 
 def placement_modules(spec=None):
@@ -157,6 +168,9 @@ def build_line():
     t = 0.0
     for i, s in enumerate(stations):
         s.offset_s = t
+        cv = conveyor_params(s.stage)
+        s.queue_m = cv["queue_m"]
+        s.exchange_s = SCurve(cv["queue_m"], cv["v"], cv["a"], cv["j"]).T
         if s.kind in PARALLEL_KINDS:
             s.dwell_s = s.slots * takt
         elif s.kind in ("reflow", "tunnel"):
@@ -171,9 +185,14 @@ def build_line():
         else:
             s.dwell_s = takt
         if i < len(gaps):
-            speed = mach["board_conveyor"]["speed_mps"] if s.stage in SMT_STAGES else mach["pallet_conveyor"]["belt_speed_mps"]
-            transfer = gaps[i] / speed
+            nxt = stations[i + 1]
+            cv = conveyor_params(nxt.stage)
+            x_from = s.x1 if s.kind in ("reflow", "tunnel", "buffer", "aging") else s.xc
+            x_to = nxt.x0 if nxt.kind in ("reflow", "tunnel", "buffer", "aging") else nxt.xc - cv["queue_m"]
+            s.travel_s = SCurve(max(x_to - x_from, 1e-6), cv["v"], cv["a"], cv["j"]).T
+            transfer = s.travel_s + cv["slack"]
         else:
+            s.travel_s = 0.0
             transfer = 0.0
         t += s.dwell_s + transfer
     return Line(stations, takt, t)

@@ -102,7 +102,7 @@ from the researched brief; this file explains each one. Grouped by spec section.
 | Vacuum cup compression 0.6 mm, 40 ms build / 30 ms release | Bellows-cup class. |
 | Settle vibration 5 µm, 28 Hz, 12 s⁻¹ damping | ≤ repeatability, effectively invisible as required. |
 | Screwdriver 600 rpm, 0.45 s rundown, 50 ms torque-off | Small-screw electric driver class. |
-| Dispense 120 mm/s, Ø0.5 mm bead | Back-cover adhesive dispensing class. |
+| Dispense 150 mm/s, Ø0.5 mm bead; dispenser pre-positions during the pallet exchange | Back-cover adhesive dispensing class; 120 mm/s would not fit the 426 mm bead into the takt. |
 
 ## 7. Look
 

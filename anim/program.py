@@ -117,7 +117,7 @@ class Program:
         return self
 
     # ----------------------------------------------------- precision behaviour
-    def precise_place(self, T_final, contact_force=None, settle_label="place", vacuum=None):
+    def precise_place(self, T_final, contact_force=None, settle_label="place", vacuum=None, attach=None):
         """Fast approach -> decelerate -> vision dwell -> slow final approach over the last
         ~2 mm -> contact -> (optional force press) -> release -> fast retract."""
         m = S()["motion"]["precision"]
@@ -148,6 +148,8 @@ class Program:
         elif vacuum == "grip":
             self.event("vacuum_on", label=settle_label)
             self.dwell(S()["motion"]["vacuum"]["build_time_s"], label="grip")
+            if attach is not None:
+                self.event("attach", **attach)      # the part is held from here (before the retract)
         else:
             self.dwell(m["release_s"], label="release")
         self.lin(_offset_z(T_final, m["retract_m"]), label="retract")

@@ -405,7 +405,10 @@ def bake_keys(o, path, frames, values, index=None, interp="LINEAR"):
         o.animation_data_create()
     # create the fcurves via one keyframe_insert, then fill in bulk
     for k, ai in enumerate(idxs):
-        o.keyframe_insert(data_path=path, index=ai, frame=float(frames[0]))
+        try:
+            o.keyframe_insert(data_path=path, index=ai, frame=float(frames[0]))
+        except TypeError:          # scalar (non-array) property
+            o.keyframe_insert(data_path=path, index=-1, frame=float(frames[0]))
         fc = find_fcurve(o, path, ai)
         fc.keyframe_points.clear()
         n = len(frames)

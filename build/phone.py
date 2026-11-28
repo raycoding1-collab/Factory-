@@ -16,14 +16,7 @@ from build.materials import M, emit, oled_material
 from build import pcb as pcbmod
 
 
-def P():
-    return S()["phone"]
-
-
-def dims():
-    p = P()
-    L, W, T = mm(p["body_mm"])
-    return W, L, T          # x width, y length, z thickness
+from anim.phone_geom import P, dims  # noqa: E402
 
 
 def ring_mesh(outer, inner, h, z0=0.0):
@@ -45,79 +38,8 @@ def ring_mesh(outer, inner, h, z0=0.0):
     return me
 
 
-def z_levels():
-    p = P()
-    W, L, T = dims()
-    cg = p["cover_glass_mm"] / 1000
-    dp = p["display_panel_mm"] / 1000
-    mp = p["midplate_mm"] / 1000
-    bg = p["back_glass_mm"] / 1000
-    lay = p["internal_layout_mm"]
-    z = {
-        "glass0": 0.0, "glass1": cg, "panel1": cg + dp, "mid0": cg + dp, "mid1": cg + dp + mp,
-        "ring1": T - bg, "back1": T,
-    }
-    z["board_bottom"] = z["mid1"] + lay["board_standoff"] / 1000
-    z["board_top"] = z["board_bottom"] + S()["pcb"]["thickness_mm"] / 1000
-    return z
-
-
-def part_positions():
-    """Centres (x, y) in metres of internal parts, from the stack-up in the spec."""
-    p = P()
-    W, L, T = dims()
-    lay = p["internal_layout_mm"]
-    wall = p["frame_wall_mm"] / 1000
-    gap = lay["gap"] / 1000
-    top_in = L / 2 - wall
-    mb_l = lay["mainboard"][1] / 1000
-    bat_l = lay["battery"][0] / 1000
-    sb_l = lay["subboard"][1] / 1000
-    y_mb = top_in - gap - mb_l / 2
-    y_bat = y_mb - mb_l / 2 - gap - bat_l / 2
-    y_sb = y_bat - bat_l / 2 - gap - sb_l / 2
-    ci = p["camera_island"]
-    iw, il = mm(ci["size_mm"])
-    x_isl = -W / 2 + ci["offset_from_left_mm"] / 1000 + iw / 2
-    y_isl = L / 2 - ci["offset_from_top_mm"] / 1000 - il / 2
-    return {"mainboard": (0.0, y_mb), "battery": (0.0, y_bat), "subboard": (0.0, y_sb), "island": (x_isl, y_isl)}
-
-
-def screw_positions():
-    """8 screw positions (phone coords, m) on the mainboard/sub-board brackets."""
-    x0, y0 = part_positions()["mainboard"]
-    xs, ys = part_positions()["subboard"]
-    lay = P()["internal_layout_mm"]
-    w, l = mm(lay["mainboard"])
-    cw, cl = mm(lay["camera_cutout"])
-    pts = [(w / 2 - 0.0025, l / 2 - 0.0025), (w / 2 - 0.0025, -l / 2 + 0.0025), (-w / 2 + 0.0025, -l / 2 + 0.0025),
-           (-w / 2 + cw + 0.0025, l / 2 - 0.0025), (-w / 2 + 0.0025, l / 2 - cl - 0.0025), (0.004, -l / 2 + 0.003)]
-    out = [(x0 + a, y0 + b) for a, b in pts]
-    sw = mm(lay["subboard"][0])
-    out += [(xs - sw / 2 + 0.003, ys), (xs + sw / 2 - 0.003, ys)]
-    return out[: P()["screws"]["count"]]
-
-
-def adhesive_path(n=240):
-    """Closed bead path along the top face of the frame wall (phone coords)."""
-    p = P()
-    W, L, T = dims()
-    wall = p["frame_wall_mm"] / 1000
-    r = p["corner_radius_mm"] / 1000
-    ins = wall * 0.5
-    pts = rounded_rect_outline(W - 2 * ins, L - 2 * ins, r - ins, 12)
-    pts = np.array(pts)
-    # resample uniformly by arc length, start at the bottom-centre
-    seg = np.linalg.norm(np.diff(np.vstack([pts, pts[:1]]), axis=0), axis=1)
-    s = np.concatenate([[0], np.cumsum(seg)])
-    closed = np.vstack([pts, pts[:1]])
-    t = np.linspace(0, s[-1], n, endpoint=False)
-    x = np.interp(t, s, closed[:, 0])
-    y = np.interp(t, s, closed[:, 1])
-    k = int(np.argmin(np.abs(x) + (y > 0) * 10))
-    x, y = np.roll(x, -k), np.roll(y, -k)
-    z = np.full(n, z_levels()["ring1"])
-    return np.stack([x, y, z], axis=1), s[-1]
+from anim.phone_geom import (z_levels, part_positions, screw_positions, adhesive_path, btb_targets,  # noqa: E402
+                             plug_pose, SCREW_HEAD_H, SCREW_SEAT_GAP)
 
 
 # ----------------------------------------------------------------------------- parts
@@ -280,17 +202,6 @@ def btb_plug(name, c, parent, loc=(0, 0, 0), rot=0.0):
     o = box(name, (pl[0], pl[1], pl[2]), loc, c, M("connector_plastic"), bevel=0.00008, origin="top", rot=(0, 0, rot), parent=parent)
     box(name + "_stiff", (pl[0] * 1.25, pl[1] * 2.2, 0.0002), (0, 0, 0.0), c, M("steel_plate"), origin="bottom", parent=o)
     return o
-
-
-def btb_targets():
-    """World-in-phone positions of the three BTB receptacles (top of receptacle)."""
-    xm, ym = part_positions()["mainboard"]
-    z = z_levels()
-    rec = mm(P()["btb"]["receptacle_mm"])
-    out = {}
-    for nm, x, y, rd in S()["pcb"]["btb_main_top"]:
-        out[nm] = (xm + x / 1000, ym + y / 1000, z["board_top"] + rec[2] + 0.00002, math.radians(rd))
-    return out
 
 
 def fpc_parts(name, c, parent, buckled=None):

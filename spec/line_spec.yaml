@@ -133,7 +133,7 @@ phone:
     subboard: [64.0, 16.0]
     gap: 1.5
     camera_cutout: [32.0, 36.0]      # A: mainboard L-shape (camera modules sit here)
-    board_standoff: 0.6              # A: board bottom above midplate
+    board_standoff: 0.7              # A: board bottom above midplate (clears 0.6 mm bottom-side parts)
     battery_capacity_mah: 4800       # A (label text only)
   screws:
     count: 8                         # A
@@ -219,6 +219,9 @@ pcb:
     - [btb_subflex,  27.0,   2.0, 90]
   # A: component split between the boards and placement modules
   share_mainboard: 0.82
+  panel_layout_mm:                   # A: board centres in the panel (x along the conveyor)
+    main: [0.0, 17.0]
+    sub: [0.0, -27.0]
 
 # -----------------------------------------------------------------------------
 # 5. Machines (generic, unbranded; dimensions are class figures)
@@ -330,6 +333,10 @@ machines:
     cycle_s: 4.5                     # A
   pallet_conveyor:
     belt_speed_mps: 0.40             # A
+    accel_mps2: 1.5                  # A: pallet acceleration (belt friction / stopper release)
+    jerk_mps3: 30.0                  # A
+    queue_m: 0.35                    # A: pre-stop distance upstream of each station stop
+    queue_slack_s: 0.6               # A: pallets wait at the pre-stop before the exchange
     exchange_s: 1.2                  # A
     pallet_m: [0.25, 0.18, 0.015]    # A
     pallet_pitch_m: 0.30             # A
@@ -337,6 +344,10 @@ machines:
     rail_gap_m: 0.16                 # A
   board_conveyor:
     speed_mps: 0.35                  # A
+    accel_mps2: 1.0                  # A
+    jerk_mps3: 20.0                  # A
+    queue_m: 0.20                    # A
+    queue_slack_s: 0.4               # A
     rail_height_m: 0.04              # A
 
 # -----------------------------------------------------------------------------
@@ -443,7 +454,7 @@ motion:
     rundown_s: 0.45                  # A
     torque_off_s: 0.05               # A
   dispense:
-    speed_mps: 0.12                  # A
+    speed_mps: 0.15                  # A (426 mm bead in 2.9 s)
     bead_d_m: 0.0005                 # A
 
 # -----------------------------------------------------------------------------
@@ -461,6 +472,8 @@ lighting:
   lights_out:
     world_strength: 0.0004           # A: near-black fill (exit signs/screens bounce)
   vision:
+    work_light_w: 6.0                # A: per-cell machine-vision bar light over the work zone (~1000 lux at the work)
+    work_light_size_m: [0.35, 0.12]  # A
     ring_strength: 120.0             # A
     bar_strength: 80.0               # A
     coaxial_strength: 60.0           # A
@@ -693,7 +706,7 @@ materials:
   powder_grey:      {base: [0.30, 0.31, 0.32], metallic: 0.0, roughness: 0.50, layers: [orange_peel, wear], var: 0.02}
   powder_dark:      {base: [0.06, 0.065, 0.07], metallic: 0.0, roughness: 0.50, layers: [orange_peel, wear], var: 0.02}
   powder_safety:    {base: [0.80, 0.52, 0.02], metallic: 0.0, roughness: 0.45, layers: [orange_peel], var: 0.02}
-  polycarbonate:    {base: [0.96, 0.98, 1.0], metallic: 0.0, roughness: 0.03, ior: 1.585, transmission: 1.0, layers: [smudge], var: 0.0}
+  polycarbonate:    {base: [0.80, 0.84, 0.86], metallic: 0.0, roughness: 0.04, ior: 1.585, alpha: 0.10, layers: [smudge], var: 0.0}   # thin sheet: alpha-blended (no refraction offset), cheap on CPU
   esd_curtain:      {base: [0.85, 0.80, 0.45], metallic: 0.0, roughness: 0.15, ior: 1.5, transmission: 0.9, alpha: 0.6, layers: [], var: 0.0}
   glass_cover:      {base: [1.0, 1.0, 1.0], metallic: 0.0, roughness: 0.005, ior: 1.52, transmission: 1.0, dispersion: 0.025, layers: [], var: 0.0}
   glass_back:       {base: [0.035, 0.05, 0.065], metallic: 0.0, roughness: 0.04, coat: 1.0, coat_roughness: 0.01, ior: 1.52, layers: [], var: 0.01}
@@ -790,3 +803,208 @@ build:
     base_h_m: 0.10
     link_r_m: [0.07, 0.055, 0.05, 0.045, 0.04, 0.032]
     roll_joint_frac: 0.30
+
+# -----------------------------------------------------------------------------
+# 13. Hero assembly cells: fixture layout in the station frame (A)
+# origin = station centre on the floor, x downstream, y toward the AGV side, z up.
+# -----------------------------------------------------------------------------
+cells:
+  table_z_m: 0.82
+  pallet_nest_h_m: 0.006
+  phone_yaw_deg: -90                 # phone top points downstream
+  upcam_xy_m: [0.16, -0.22]
+  upcam_focus_z_m: 0.985
+  tray:
+    pitch_m: 0.080
+    slots: 8
+    pick_xy_m: [-0.20, -0.25]
+    z_m: 0.915
+    index_vmax: 0.3
+    index_amax: 2.0
+    index_jmax: 40.0
+    index_delay_s: 0.15              # A: tray indexes once the picked part has cleared the nest
+  scara_mount:                       # [x, y, z, yaw_deg] per station
+    mainboard:   [0.0, -0.29, 0.90, 90]
+    back_glass:  [0.0, -0.29, 0.90, 90]
+    screws_1:    [0.0, -0.29, 0.97, 90]
+    generic:     [0.0, -0.29, 0.90, 90]
+  six_mount:
+    btb:         [0.0, -0.42, 0.82, 90]
+    board_tester: [0.0, 0.0, 0.80, 0]
+    phone_in_box: [-0.30, -0.30, 0.82, 0]
+  arch_lift_m: 0.020
+  tools:
+    board_vacuum:  {length_m: 0.040, cups: [[0.0, -0.012], [0.0, 0.012]], cup_d_m: 0.006}
+    glass_vacuum:  {length_m: 0.050, cups: [[-0.038, -0.015], [-0.038, 0.015], [0.038, -0.015], [0.038, 0.015]], cup_d_m: 0.010, plate_m: [0.095, 0.045]}
+    screwdriver:   {length_m: 0.135, body_d_m: 0.028}
+    btb_press:     {length_m: 0.095, pin_d_m: 0.0012}
+  screw:
+    feed: blow
+    pitch_m: 0.0003                  # M1.4 thread pitch
+    preinsert_m: 0.0012              # A: screw seats this deep before rundown
+  dispenser:
+    home_xyz_m: [0.0, -0.16, 1.02]
+    needle_gap_m: 0.0003
+    vmax: 0.8
+    amax: 8.0
+    jmax: 200.0
+  press:
+    stroke_m: 0.05
+    hold_s: 3.0
+    force_n: 60.0                    # A
+    vmax: 0.25
+    amax: 3.0
+    jmax: 60.0
+    pad_m: [0.150, 0.068, 0.012]
+
+# -----------------------------------------------------------------------------
+# 14. SMT machine internals (A)
+# -----------------------------------------------------------------------------
+smt_detail:
+  printer:
+    lift_m: 0.006                    # board table lift to stencil contact
+    align_s: 0.8                     # fiducial alignment
+    blade_drop_m: 0.010
+    stroke_m: 0.130                  # squeegee travel (110 mm panel + margins)
+    stencil_frame_m: [0.584, 0.584]  # 23" class frame
+    blade_len_m: 0.17
+  spi:
+    scan_len_m: 0.12
+  placement:
+    travel_s: 0.19                   # feeder bank <-> board (gantry 2 m/s, 30 m/s^2 over ~0.25 m)
+    collect_lead_s: 0.10
+    feeder_y_m: 0.25                 # pick line distance from the board centre
+    beam_h_m: 1.18                   # gantry beam height
+    head_tip_r_m: 0.055              # turret centre -> nozzle tip
+    nozzle_len_m: 0.012
+  aoi:
+    head_z_m: 1.10
+  reflow:
+    tunnel_h_m: 0.07                 # board clearance in the tunnel
+    hero_chips: 6                    # components with full paste->fillet morph in the macro
+
+# -----------------------------------------------------------------------------
+# 15. Shots. Each shot is a list of segments (cuts). Times in screen seconds.
+# anchor: station whose cycle sets the time (serial `ref_serial`, + offset_s);
+# slowmo: sim-time = screen-time / slowmo (rendered at the profile fps, labelled).
+# cam keys: [u (0..1 of the segment), [x, y, z], [tx, ty, tz]] in the anchor station frame
+# (or world frame when anchor is null). lens mm, fstop, wide: true -> may drop to 30 fps.
+# -----------------------------------------------------------------------------
+film:
+  ref_serial: 5000
+  end_card_s: 3.0
+  stats:
+    - ["310 m", "line length"]
+    - ["600", "phones per hour"]
+    - ["6 s", "one phone every"]
+  hud: true
+shots:
+  - id: 1
+    title: "Establishing"
+    segments:
+      - {name: a, dur: 5.0, slowmo: 1, anchor: null, t_offset: 0.0, lens: 24, fstop: 4.0, wide: true,
+         cam: [[0.0, [96.0, 4.6, 1.35], [190.0, -26.0, 1.2]], [1.0, [97.2, 4.6, 4.3], [190.0, -26.0, 0.6]]]}
+  - id: 2
+    title: "Paste printing"
+    segments:
+      - {name: a, dur: 1.5, slowmo: 1, anchor: print_t, event: squeegee_start, t_offset: -0.2, lens: 50, fstop: 8.0,
+         cam: [[0.0, [0.16, -0.24, 0.985], [0.0, -0.02, 0.91]], [1.0, [0.15, -0.22, 0.975], [0.0, 0.0, 0.91]]]}
+      - {name: b, dur: 0.9, slowmo: 1, anchor: print_t, event: separation, t_offset: -0.15, lens: 100, fstop: 11.0, macro: true,
+         cam: [[0.0, [0.016, -0.115, 0.9035], [0.010, 0.0, 0.9010]], [1.0, [0.014, -0.112, 0.9020], [0.010, 0.0, 0.9008]]]}
+      - {name: c, dur: 1.6, slowmo: 1, anchor: spi_t, event: scan_start, t_offset: 0.05, lens: 100, fstop: 11.0,
+         cam: [[0.0, [0.030, -0.085, 0.975], [0.004, 0.012, 0.9015]], [1.0, [0.026, -0.080, 0.972], [0.004, 0.016, 0.9015]]]}
+  - id: 3
+    title: "Placement"
+    segments:
+      - {name: a, dur: 2.5, slowmo: 1, anchor: place_t03, event: place_window, t_offset: -0.4, lens: 100, fstop: 8.0, rig: head0,
+         cam: [[0.0, [0.06, -0.42, 0.035], [0.0, 0.0, 0.012]], [1.0, [0.08, -0.40, 0.03], [0.0, 0.0, 0.012]]]}
+      - {name: b, dur: 3.5, slowmo: 8, anchor: place_t03, event: place_window, t_offset: 0.05, lens: 100, fstop: 11.0, macro: true,
+         cam: [[0.0, [0.0, -0.075, 0.955], [0.0, 0.0, 0.9012]], [1.0, [0.004, -0.072, 0.953], [0.0, 0.002, 0.9012]]]}
+  - id: 4
+    title: "Reflow"
+    segments:
+      - {name: a, dur: 1.5, slowmo: 1, anchor: reflow_t, event: board_enter, t_offset: -0.6, lens: 35, fstop: 5.6,
+         cam: [[0.0, [-3.55, -0.42, 1.08], [-3.20, 0.0, 0.92]], [1.0, [-3.50, -0.38, 1.06], [-3.20, 0.0, 0.92]]]}
+      - {name: b, dur: 1.5, slowmo: 4, anchor: reflow_t, event: liquidus, t_offset: -0.06, lens: 100, fstop: 11.0, macro: true,
+         cam: [[0.0, [0.0, -0.06, 0.935], [0.0, 0.0, 0.9012]], [1.0, [0.002, -0.058, 0.934], [0.0, 0.0, 0.9012]]]}
+      - {name: c, dur: 1.0, slowmo: 1, anchor: aoi_t, event: inspect, t_offset: 0.3, lens: 50, fstop: 5.6,
+         cam: [[0.0, [0.22, -0.30, 1.05], [0.0, 0.0, 0.95]], [1.0, [0.20, -0.29, 1.04], [0.0, 0.0, 0.95]]]}
+  - id: 5
+    title: "Board test"
+    segments:
+      - {name: a, dur: 4.0, slowmo: 1, anchor: board_cal, event: cycle, t_offset: 0.0, lens: 35, fstop: 5.6,
+         cam: [[0.0, [0.95, 1.05, 1.55], [0.0, 0.0, 1.0]], [1.0, [0.80, 1.10, 1.50], [0.0, 0.0, 1.0]]]}
+  - id: 6
+    title: "Hero assembly"
+    segments:
+      - {name: a, dur: 1.5, slowmo: 1, anchor: mainboard, event: cycle, t_offset: 1.0, lens: 28, fstop: 5.6,
+         cam: [[0.0, [0.62, 0.78, 1.32], [0.0, -0.10, 0.96]], [1.0, [0.55, 0.80, 1.30], [0.0, -0.10, 0.96]]]}
+      - {name: b, dur: 1.5, slowmo: 4, anchor: btb, event: contact, t_offset: -0.18, lens: 100, fstop: 11.0, macro: true,
+         cam: [[0.0, [0.075, 0.085, 0.975], [0.026, 0.024, 0.927]], [1.0, [0.072, 0.082, 0.972], [0.026, 0.024, 0.927]]]}
+      - {name: c, dur: 1.2, slowmo: 1, anchor: screws_1, event: screw_start, t_offset: -0.45, lens: 50, fstop: 8.0,
+         cam: [[0.0, [0.16, 0.20, 1.03], [0.02, 0.0, 0.93]], [1.0, [0.15, 0.19, 1.02], [0.02, 0.0, 0.93]]]}
+      - {name: d, dur: 1.3, slowmo: 4, anchor: adhesive, event: dispense_start, t_offset: 0.4, lens: 85, fstop: 11.0, macro: true,
+         cam: [[0.0, [0.10, 0.12, 0.985], [0.05, 0.03, 0.929]], [1.0, [0.09, 0.115, 0.98], [0.05, 0.03, 0.929]]]}
+      - {name: e, dur: 1.3, slowmo: 1, anchor: back_glass, event: cycle, t_offset: 1.0, lens: 35, fstop: 5.6,
+         cam: [[0.0, [0.50, 0.62, 1.20], [0.0, -0.06, 0.95]], [1.0, [0.46, 0.60, 1.18], [0.0, -0.06, 0.95]]]}
+      - {name: f, dur: 1.2, slowmo: 1, anchor: press, event: press_down, t_offset: -0.25, lens: 35, fstop: 5.6,
+         cam: [[0.0, [0.45, 0.55, 1.12], [0.0, 0.0, 0.98]], [1.0, [0.42, 0.53, 1.10], [0.0, 0.0, 0.98]]]}
+  - id: 7
+    title: "Leak test and cosmetic inspection"
+    segments:
+      - {name: a, dur: 1.5, slowmo: 1, anchor: leak, event: lid_close, t_offset: -0.6, lens: 35, fstop: 5.6,
+         cam: [[0.0, [0.60, 0.75, 1.35], [0.0, 0.0, 1.0]], [1.0, [0.55, 0.73, 1.33], [0.0, 0.0, 1.0]]]}
+      - {name: b, dur: 1.5, slowmo: 1, anchor: cosmetic, event: capture, t_offset: 0.0, lens: 35, fstop: 5.6,
+         cam: [[0.0, [0.30, 0.38, 1.18], [0.0, 0.0, 1.02]], [1.0, [0.28, 0.36, 1.17], [0.0, 0.0, 1.02]]]}
+  - id: 8
+    title: "Final test"
+    segments:
+      - {name: a, dur: 1.4, slowmo: 1, anchor: cam_rear, event: cycle, t_offset: 2.0, lens: 35, fstop: 5.6,
+         cam: [[0.0, [0.55, 0.62, 1.30], [0.0, 0.0, 1.05]], [1.0, [0.52, 0.60, 1.28], [0.0, 0.0, 1.05]]]}
+      - {name: b, dur: 1.3, slowmo: 1, anchor: display_test, event: cycle, t_offset: 2.0, lens: 50, fstop: 8.0,
+         cam: [[0.0, [0.18, 0.24, 1.10], [0.0, 0.0, 0.95]], [1.0, [0.17, 0.23, 1.09], [0.0, 0.0, 0.95]]]}
+      - {name: c, dur: 1.3, slowmo: 1, anchor: rf_5g, event: door_close, t_offset: -0.5, lens: 35, fstop: 5.6,
+         cam: [[0.0, [0.55, 0.70, 1.30], [0.0, 0.0, 1.05]], [1.0, [0.52, 0.68, 1.28], [0.0, 0.0, 1.05]]]}
+  - id: 9
+    title: "Aging chamber"
+    segments:
+      - {name: a, dur: 4.0, slowmo: 1, anchor: aging, event: cycle, t_offset: 0.0, lens: 30, fstop: 4.0, wide: true,
+         cam: [[0.0, [-4.6, 0.0, 1.35], [-1.6, 0.25, 1.15]], [1.0, [-1.4, 0.0, 1.40], [1.6, 0.25, 1.15]]]}
+  - id: 10
+    title: "Packaging and exit"
+    segments:
+      - {name: a, dur: 2.0, slowmo: 1, anchor: phone_in_box, event: cycle, t_offset: 1.0, lens: 35, fstop: 5.6,
+         cam: [[0.0, [0.55, 0.65, 1.30], [0.0, 0.0, 0.98]], [1.0, [0.52, 0.63, 1.28], [0.0, 0.0, 0.98]]]}
+      - {name: b, dur: 2.0, slowmo: 1, anchor: outfeed, event: exit, t_offset: -1.0, lens: 24, fstop: 4.0, wide: true,
+         cam: [[0.0, [1.2, 1.6, 1.4], [0.0, 0.0, 0.95]], [1.0, [4.2, 6.5, 3.6], [-6.0, 0.0, 1.0]]]}
+
+# -----------------------------------------------------------------------------
+# 16. Test / packaging fixture layouts (A), station frame
+# -----------------------------------------------------------------------------
+board_tester_detail:
+  face_y_m: 0.42                     # cabinet face distance from the robot axis
+  board_rest_m: 0.02                 # board top above the drawer row base
+  input_xy_m: [-0.36, 0.0]
+  output_xy_m: [0.36, 0.0]
+  conveyor_board_z_m: 0.9008
+  led_count: 8                       # LED bar segments per drawer
+leak_detail:
+  lid_stroke_m: 0.04
+  load_s: 1.4
+  pitch_m: 0.34
+dome_detail:
+  lift_m: 0.12
+  rings: 4
+final_test_detail:
+  chart: {near_m: 0.10, far_m: 0.35, size_m: [0.24, 0.18]}
+  display:
+    probe_stroke_m: 0.06
+    first_pattern_s: 1.4
+    pattern_s: 0.55
+    patterns: [[1, 0, 0], [0, 1, 0], [0, 0, 1], [1, 1, 1], [0.5, 0.5, 0.5], [0.18, 0.18, 0.18], [1, 1, 1]]
+  rf: {door_stroke_m: 0.22, door_vmax: 1.2, door_amax: 25.0, door_jmax: 1500.0, close_at_s: 1.8, box_m: [0.42, 0.40, 0.36]}
+packaging_detail:
+  phone_pick_dz_m: 0.0291            # pallet + nest + phone thickness (display up after final test)
+  box_xy_m: [0.08, -0.45]
+  box_place_dz_m: 0.0201
+  box_m: [0.175, 0.095, 0.055]       # A: retail box

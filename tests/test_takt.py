@@ -79,3 +79,31 @@ def test_reflow_dwell_matches_profile():
     slopes = np.diff(temps[:, 1]) / np.diff(temps[:, 0])
     assert np.max(slopes) <= sp["machines"]["reflow"]["ramp_max_c_per_s"]
     assert 235 <= temps[:, 1].max() <= 250
+
+
+def test_pallet_flow_no_overlap_and_dwell():
+    from anim.flow import UnitFlow
+    sp = S()
+    ids = ["mainboard", "subboard", "mb_vision", "camera_mods", "cam_mod_chk", "battery", "battery_chk", "btb"]
+    F = UnitFlow(ids)
+    L = F.L
+    t0 = L[ids[0]].offset_s + 1000 * L.takt
+    t = np.arange(t0, t0 + 60.0, 1 / 120.0)
+    ns = F.serials_in_window(t[0], t[-1])
+    X = np.array([F.x(n, t) for n in ns])
+    pallet_len = sp["machines"]["pallet_conveyor"]["pallet_m"][0]
+    # consecutive serials never closer than a pallet length
+    for a, b in zip(X[:-1], X[1:]):
+        m = ~np.isnan(a) & ~np.isnan(b)
+        assert np.all(a[m] - b[m] >= pallet_len - 1e-9)
+    # each serial is stopped at each station for (takt - exchange) seconds
+    for k, sid in enumerate(ids):
+        st = L[sid]
+        n = ns[len(ns) // 2]
+        ts = np.arange(st.offset_s + n * L.takt, st.offset_s + (n + 1) * L.takt, 1 / 240.0)
+        x = F.x(n, ts)
+        at = np.isclose(x, st.xc, rtol=0.0, atol=1e-9)
+        assert at.sum() / 240.0 == pytest.approx(L.takt - st.exchange_s, abs=0.01)
+    # speeds within the belt speed
+    v = np.diff(X, axis=1) * 120.0
+    assert np.nanmax(np.abs(v)) <= sp["machines"]["pallet_conveyor"]["belt_speed_mps"] * 1.001
