@@ -48,8 +48,8 @@ line:
   bay_width_m: 12.0                  # A
   line_pitch_m: 12.0                 # A: centre-to-centre of parallel lines (= bay width)
   machine_front_offset_m: 0.0        # line centreline is the transport centreline
-  transfer_gap_m: 0.35               # A: minimum inter-station transfer conveyor
-  stage_gap_m: 1.5                   # A: buffer/AGV dock between stages
+  transfer_gap_m: 0.60               # A: inter-station transfer conveyor
+  stage_gap_m: 3.0                   # A: cross aisle / AGV dock between stages
   return_conveyor_offset_m: -1.55    # A: empty-pallet return lane, y offset (behind machines)
   agv_lane_offset_m: 3.4             # A: AGV lane centre, y offset (front of machines)
   agv_lane_width_m: 1.6              # A
@@ -321,18 +321,19 @@ robots:
       j3_m: [-0.150, 0.0]
       j4_deg: [-360, 360]
     vmax:                            # A: class-typical max joint speeds
-      j1: 600.0                      # deg/s
-      j2: 720.0                      # deg/s
-      j3: 1.10                       # m/s
+      j1: 750.0                      # deg/s
+      j2: 900.0                      # deg/s
+      j3: 1.40                       # m/s
       j4: 2600.0                     # deg/s
     # Base acceleration/jerk shape; the calibration scale factor in
     # anim/calibration.yaml is solved so the standard cycle = 0.33 s.
     amax_base:
-      j1: 1.0e4                      # deg/s^2
-      j2: 1.2e4
+      j1: 10000.0                     # deg/s^2
+      j2: 12000.0
       j3: 18.0                       # m/s^2
-      j4: 4.0e4
+      j4: 40000.0
     jerk_time_s: 0.018               # A: a_max / j_max
+    arch_overlap: 0.7                # A: fraction of lift/descent overlapped with the horizontal move (arch/gate motion)
   six_axis:
     reach_m: 0.58                    # 475 or 580 mm variants
     reach_variants_m: [0.475, 0.58]
@@ -376,6 +377,10 @@ robots:
     up_m: 0.025
     across_m: 0.300
     down_m: 0.025
+    scara_x_m: 0.28                  # A: path centre in front of the SCARA (favourable zone)
+    scara_z_below_top_m: 0.10        # A
+    six_axis_x_m: 0.40               # A
+    six_axis_z_m: 0.10               # A
 
 motion:
   precision:
@@ -511,3 +516,125 @@ audio:
   servo_base_hz: 520                 # A
   servo_level_db: -26                # A
   slowmo_pitch_factor: 0.5           # A: one octave down for slow-motion segments
+
+# -----------------------------------------------------------------------------
+# 10. Line layout: stations in flow order (x increases downstream).
+# kind = build template. L/D/H = length along line, depth, height (m).
+# process_s = time a unit needs at the station (excl. handling); slots are derived
+# by anim/takt.py: slots = ceil((process_s + handling_s) / takt) for parallel stations.
+# test: true marks one of the forty-nine in-house test stations.
+# Sub-steps inside stage 4 and the extra test/packaging steps are industry-typical (A).
+# -----------------------------------------------------------------------------
+layout:
+  default_handling_s: 6.0            # A: robot unload + load of one slot
+  test_cell: {base_length_m: 1.0, per_slot_m: 0.24, rows: 2, min_length_m: 1.6}   # A
+  cell_size_m: [1.6, 1.6, 2.0]       # A: generic enclosed robot cell L x D x H
+  vision_cell_size_m: [1.0, 1.4, 1.9] # A
+  board_pitch_m: 0.10                # A: panel 90 mm + 10 mm gap in tunnel ovens
+  buffer_pitch_m: 0.30               # = pallet pitch
+  aging:
+    dwell_s: 14400                   # A: 4 h burn-in -> 2,400 phones in process
+    capacity_margin: 0.05            # A
+    rows: 10                         # A
+    slot_pitch_m: [0.085, 0.18]      # A: column pitch, row pitch (phones upright, displays to aisle)
+    first_row_z_m: 0.30              # A
+    aisle_m: 1.6                     # A
+    rack_depth_m: 0.35               # A
+  pressure_hold_s: 60                # A: back-glass adhesive pressure hold
+  stations:
+    # ---------------- Stage 1: SMT --------------------------------------------
+    - {id: smt_loader,   stage: 1, kind: loader,     name: "Magazine loader",        L: 1.2,  D: 1.1, H: 1.5,  process_s: 3.0}
+    - {id: laser_mark,   stage: 1, kind: cell,       name: "Laser marking + code read", L: 1.0, D: 1.3, H: 1.6, process_s: 4.0, test: true}
+    - {id: print_b,      stage: 1, kind: printer,    name: "Paste printer (side B)", machine: printer, process_s: 5.3}
+    - {id: spi_b,        stage: 1, kind: spi,        name: "SPI (side B)",           machine: spi, process_s: 4.8, test: true}
+    - {id: place_b,      stage: 1, kind: placement,  name: "Placement (side B)",     machine: placement, side: bottom, process_s: 4.5}
+    - {id: preaoi_b,     stage: 1, kind: aoi,        name: "Pre-reflow AOI (side B)", machine: aoi, process_s: 3.6, test: true}
+    - {id: reflow_b,     stage: 1, kind: reflow,     name: "Reflow (side B)",        machine: reflow}
+    - {id: aoi_b,        stage: 1, kind: aoi,        name: "AOI (side B)",           machine: aoi, process_s: 3.6, test: true}
+    - {id: flipper,      stage: 1, kind: cell,       name: "Board flipper",          L: 0.8,  D: 1.2, H: 1.5,  process_s: 3.0}
+    - {id: print_t,      stage: 1, kind: printer,    name: "Paste printer (side A)", machine: printer, process_s: 5.3}
+    - {id: spi_t,        stage: 1, kind: spi,        name: "SPI (side A)",           machine: spi, process_s: 4.8, test: true}
+    - {id: place_t,      stage: 1, kind: placement,  name: "Placement (side A)",     machine: placement, side: top, process_s: 4.5}
+    - {id: preaoi_t,     stage: 1, kind: aoi,        name: "Pre-reflow AOI (side A)", machine: aoi, process_s: 3.6, test: true}
+    - {id: reflow_t,     stage: 1, kind: reflow,     name: "Reflow (side A)",        machine: reflow}
+    - {id: aoi_t,        stage: 1, kind: aoi,        name: "AOI (side A)",           machine: aoi, process_s: 3.6, test: true}
+    - {id: xray,         stage: 1, kind: xray,       name: "Inline X-ray (BGA)",     machine: xray, process_s: 4.5, test: true}
+    - {id: underfill,    stage: 1, kind: cell,       name: "Underfill dispensing",   machine: underfill, process_s: 4.6}
+    - {id: uf_cure,      stage: 1, kind: tunnel,     name: "Underfill cure",         L: 3.0,  D: 1.2, H: 1.5}
+    - {id: uf_aoi,       stage: 1, kind: aoi,        name: "Underfill inspection",   machine: aoi, process_s: 3.2, test: true}
+    - {id: depanel,      stage: 1, kind: cell,       name: "Laser depaneling",       machine: depanel, process_s: 4.6}
+    - {id: board_aoi,    stage: 1, kind: aoi,        name: "Board outline AOI",      machine: aoi, process_s: 3.0, test: true}
+    - {id: smt_buffer,   stage: 1, kind: buffer,     name: "Board buffer",           L: 2.0, D: 1.0, H: 1.2, weight: 2}
+    # ---------------- Stage 2: board test -------------------------------------
+    - {id: board_cal,    stage: 2, kind: board_tester, name: "Board RF calibration (40-slot)", L: 3.2, D: 2.4, H: 1.9, test: true}
+    - {id: board_fct,    stage: 2, kind: board_tester, name: "Board functional test (40-slot)", L: 3.2, D: 2.4, H: 1.9, test: true}
+    - {id: test_buffer,  stage: 2, kind: buffer,     name: "Board buffer",           L: 2.0, D: 1.0, H: 1.2, weight: 1}
+    # ---------------- Stage 3: reinforcement ----------------------------------
+    - {id: foam,         stage: 3, kind: cell_scara, name: "Foam application",       process_s: 4.2}
+    - {id: foam_chk,     stage: 3, kind: vision,     name: "Foam check",             process_s: 2.0, test: true}
+    - {id: steel_plate,  stage: 3, kind: cell_scara, name: "Steel plate application", process_s: 4.4}
+    - {id: steel_chk,    stage: 3, kind: vision,     name: "Steel plate check",      process_s: 2.0, test: true}
+    - {id: pads,         stage: 3, kind: cell_scara, name: "Shock pad application",  process_s: 4.2}
+    - {id: pads_chk,     stage: 3, kind: vision,     name: "Shock pad check",        process_s: 2.0, test: true}
+    # ---------------- Stage 4: assembly and back cover ------------------------
+    - {id: frame_load,   stage: 4, kind: cell_6axis, name: "Frame + display load",   process_s: 4.3}
+    - {id: display_chk,  stage: 4, kind: vision,     name: "Display lit check",      process_s: 3.0, test: true}
+    - {id: mainboard,    stage: 4, kind: cell_scara, name: "Mainboard into frame",   process_s: 4.4, hero: true}
+    - {id: subboard,     stage: 4, kind: cell_scara, name: "Sub-board into frame",   process_s: 4.2}
+    - {id: mb_vision,    stage: 4, kind: vision,     name: "Board seating check",    process_s: 2.0, test: true}
+    - {id: camera_mods,  stage: 4, kind: cell_scara, name: "Camera modules",         process_s: 4.6}
+    - {id: cam_mod_chk,  stage: 4, kind: vision,     name: "Camera module check",    process_s: 2.0, test: true}
+    - {id: battery,      stage: 4, kind: cell_scara, name: "Battery placement",      process_s: 4.5}
+    - {id: battery_chk,  stage: 4, kind: vision,     name: "Battery voltage + seat", process_s: 3.0, test: true}
+    - {id: btb,          stage: 4, kind: cell_6axis, name: "BTB connector buckling", process_s: 4.6, hero: true}
+    - {id: btb_chk,      stage: 4, kind: vision,     name: "BTB continuity check",   process_s: 3.0, test: true}
+    - {id: screws_1,     stage: 4, kind: cell_scara, name: "Screw fastening 1",      process_s: 4.6, hero: true}
+    - {id: screws_2,     stage: 4, kind: cell_scara, name: "Screw fastening 2",      process_s: 4.6}
+    - {id: screw_chk,    stage: 4, kind: vision,     name: "Screw torque/height check", process_s: 2.0, test: true}
+    - {id: speaker,      stage: 4, kind: cell_scara, name: "Speaker + small parts",  process_s: 4.4}
+    - {id: speaker_chk,  stage: 4, kind: vision,     name: "Speaker check",          process_s: 3.0, test: true}
+    - {id: adhesive,     stage: 4, kind: cell_gantry, name: "Back-cover adhesive",   process_s: 4.4, hero: true}
+    - {id: bead_chk,     stage: 4, kind: vision,     name: "3D bead inspection",     process_s: 2.5, test: true}
+    - {id: back_glass,   stage: 4, kind: cell_scara, name: "Back glass placement",   process_s: 4.2, hero: true}
+    - {id: press,        stage: 4, kind: press,      name: "Back glass press",       process_s: 3.5, hero: true}
+    - {id: hold,         stage: 4, kind: hold,       name: "Pressure hold",          D: 1.2, H: 1.6}
+    - {id: flush_chk,    stage: 4, kind: vision,     name: "Gap and flush check",    process_s: 3.0, test: true}
+    # ---------------- Stage 5: checks -----------------------------------------
+    - {id: leak,         stage: 5, kind: leak_test,  name: "Air-pressure leak test", L: 2.6, D: 1.6, H: 2.0, test: true}
+    - {id: cosmetic,     stage: 5, kind: dome,       name: "Cosmetic inspection",    process_s: 4.5, test: true}
+    # ---------------- Stage 6: final test -------------------------------------
+    - {id: power_test,   stage: 6, kind: test_rack,  name: "Power consumption",      process_s: 40, test: true}
+    - {id: rf_cell,      stage: 6, kind: test_rack,  name: "RF: cellular",           process_s: 60, test: true, rf: true}
+    - {id: rf_5g,        stage: 6, kind: test_rack,  name: "RF: 5G",                 process_s: 60, test: true, rf: true}
+    - {id: rf_wlan,      stage: 6, kind: test_rack,  name: "RF: Wi-Fi/Bluetooth",    process_s: 45, test: true, rf: true}
+    - {id: rf_gnss,      stage: 6, kind: test_rack,  name: "RF: GNSS",               process_s: 30, test: true, rf: true}
+    - {id: rf_nfc,       stage: 6, kind: test_rack,  name: "RF: NFC",                process_s: 20, test: true, rf: true}
+    - {id: audio_test,   stage: 6, kind: test_rack,  name: "Audio: speakers",        process_s: 30, test: true}
+    - {id: mic_test,     stage: 6, kind: test_rack,  name: "Audio: microphones",     process_s: 30, test: true}
+    - {id: cam_rear,     stage: 6, kind: camera_test, name: "Rear camera AF calibration", process_s: 45, test: true}
+    - {id: cam_front,    stage: 6, kind: camera_test, name: "Front camera",          process_s: 35, test: true}
+    - {id: display_test, stage: 6, kind: display_test, name: "Display brightness/colour", process_s: 30, test: true}
+    - {id: flash_test,   stage: 6, kind: test_rack,  name: "Camera flash + IR",      process_s: 20, test: true}
+    - {id: touch_test,   stage: 6, kind: test_rack,  name: "Touch panel",            process_s: 25, test: true}
+    - {id: sensor_test,  stage: 6, kind: test_rack,  name: "Sensors (prox/light/IMU)", process_s: 30, test: true}
+    - {id: fp_test,      stage: 6, kind: test_rack,  name: "Fingerprint sensor",     process_s: 25, test: true}
+    - {id: charge_test,  stage: 6, kind: test_rack,  name: "Wired/wireless charging", process_s: 40, test: true}
+    - {id: button_test,  stage: 6, kind: test_rack,  name: "Buttons + vibration",    process_s: 20, test: true}
+    - {id: port_test,    stage: 6, kind: test_rack,  name: "USB + SIM",              process_s: 20, test: true}
+    # ---------------- Stage 7: aging, packaging -------------------------------
+    - {id: pre_age_buf,  stage: 7, kind: buffer,     name: "Pre-aging buffer",       L: 2.0, D: 1.0, H: 1.2, weight: 2}
+    - {id: aging,        stage: 7, kind: aging,      name: "Aging chamber"}
+    - {id: post_age,     stage: 7, kind: test_rack,  name: "Post-aging battery/current", process_s: 40, test: true}
+    - {id: final_func,   stage: 7, kind: test_rack,  name: "Final function check",   process_s: 40, test: true}
+    - {id: sw_reset,     stage: 7, kind: test_rack,  name: "Software reset + flash", process_s: 60}
+    - {id: imei_chk,     stage: 7, kind: vision,     name: "IMEI write/check",       process_s: 4.0, test: true}
+    - {id: weigh,        stage: 7, kind: vision,     name: "Weight check",           process_s: 3.0, test: true}
+    - {id: box_erect,    stage: 7, kind: packaging,  name: "Box forming",            process_s: 4.5}
+    - {id: phone_in_box, stage: 7, kind: packaging,  name: "Phone into box",         process_s: 4.0, robot: six_axis}
+    - {id: accessories,  stage: 7, kind: packaging,  name: "Accessories + docs",     process_s: 4.4}
+    - {id: lid,          stage: 7, kind: packaging,  name: "Lid closing",            process_s: 3.5}
+    - {id: wrap,         stage: 7, kind: packaging,  name: "Film wrap + seal",       process_s: 4.8}
+    - {id: label,        stage: 7, kind: packaging,  name: "Labelling",              process_s: 3.8}
+    - {id: label_chk,    stage: 7, kind: vision,     name: "Label verification",     process_s: 2.0, test: true}
+    - {id: out_buffer,   stage: 7, kind: buffer,     name: "Outfeed accumulation",   L: 2.0, D: 1.0, H: 1.2, weight: 2}
+    - {id: outfeed,      stage: 7, kind: outfeed,    name: "Outfeed (line exit)",    L: 1.6, D: 1.0, H: 1.2}
