@@ -80,8 +80,12 @@ def end_card(W, H, fps, dur, tmpdir):
     return ",".join(f)
 
 
+def frame_profile(profile):
+    return S()["render"]["profiles"][profile].get("render_from", profile)
+
+
 def seg_input(seg, profile):
-    d = os.path.join(ROOT, "frames", profile, seg["tag"])
+    d = os.path.join(ROOT, "frames", frame_profile(profile), seg["tag"])
     return ["-framerate", str(seg["fps"]), "-start_number", "1", "-i", os.path.join(d, "f_%04d.png")]
 
 
@@ -91,7 +95,7 @@ def encode_args(profile):
 
 
 def preview(profile, tags):
-    tl, _ = timeline(profile)
+    tl, _ = timeline(frame_profile(profile))
     p = S()["render"]["profiles"][profile]
     W, H = p["resolution"]
     out = os.path.join(ROOT, "out", profile)
@@ -108,7 +112,7 @@ def preview(profile, tags):
 
 
 def film(profile, audio=True):
-    tl, total = timeline(profile)
+    tl, total = timeline(frame_profile(profile))
     sp = S()
     p = sp["render"]["profiles"][profile]
     W, H = p["resolution"]
@@ -132,7 +136,7 @@ def film(profile, audio=True):
     script = os.path.join(tmp, f"film_{profile}.fg")
     open(script, "w").write(fg)
     args += ["-filter_complex_script", script, "-map", "[vout]"]
-    wav = os.path.join(ROOT, "out", "audio", f"film_{profile}.wav")
+    wav = os.path.join(ROOT, "out", "audio", f"film_{frame_profile(profile)}.wav")
     if audio and os.path.exists(wav):
         args += ["-i", wav, "-map", f"{k}:a", "-c:a", "aac", "-b:a", f"{sp['render']['encode']['audio_bitrate_k']}k", "-shortest"]
     out = os.path.join(ROOT, "out", profile)

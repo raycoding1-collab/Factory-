@@ -12,7 +12,7 @@ from build.testers import board_tester
 from build import phone as phonemod
 from build.materials import emit
 from shots import bake as B
-from shots.common import begin, camera_rig, frame_times, hall_context, station_world
+from shots.common import begin, camera_rig, frame_times, hall_context, servo_curve, station_world
 
 
 def build(seg, profile, threads=None):
@@ -89,4 +89,5 @@ def build(seg, profile, threads=None):
     v = sp["lighting"]["vision"]
     area_light("vis", c, (W[0, 3], 0, 1.75), (0, 0, 0), 0.8, v["work_light_w"] * 1.5, color=tuple(v["color_rgb"]), size_y=0.5)
     camera_rig(seg, frames, c, W)
-    return {"events": events, "t0": t0, "station": "board_cal", "label": f"2.{bt.st.index:03d}  Board test  (40 slots)"}
+    return {"events": events, "t0": t0, "station": "board_cal", "label": f"2.{bt.st.index:03d}  Board test  (40 slots)",
+            "servo": servo_curve(q, times, bt.model.vmax)}

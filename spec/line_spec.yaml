@@ -510,23 +510,27 @@ render:
       denoise_quality: FAST
       motion_blur: false
       compositor: false
-    review:
+    review:                          # THE render pass (frames shared by the review and final edits)
       resolution: [1920, 1080]
-      fps: 30
+      fps: 30                        # wide segments (lens <= wide_lens_mm)
+      fps_macro: 60                  # medium, macro and slow-motion segments keep 60 fps
+      wide_lens_mm: 35
       engine: CYCLES
-      samples: 12
-      adaptive_threshold: 0.08
+      samples: 8                     # budget trade-off 1: low samples + strong (HIGH) denoising
+      adaptive_threshold: 0.05
       denoise: true
-      denoise_quality: BALANCED
+      denoise_quality: HIGH
       motion_blur: true
       compositor: true
-    final:
+      png_depth: 16
+    final:                           # edit-only profile: 4K 60 fps deliverable from the review frames
       resolution: [3840, 2160]
       fps: 60
-      fps_wide: 60                   # may be lowered to 30 by the render budget
+      render_from: review            # budget trade-off 4 (beyond the brief's list): 1080p render, Lanczos to 4K
+      upscale: lanczos
       engine: CYCLES
-      samples: 32                    # may be lowered by the render budget
-      adaptive_threshold: 0.03
+      samples: 8
+      adaptive_threshold: 0.05
       denoise: true
       denoise_quality: HIGH
       motion_blur: true
@@ -697,7 +701,7 @@ layout:
 materials:
   alu_brushed:      {base: [0.80, 0.80, 0.81], metallic: 1.0, roughness: 0.30, aniso: 0.65, layers: [brushed, scratches], var: 0.03}
   alu_anodized:     {base: [0.62, 0.63, 0.65], metallic: 1.0, roughness: 0.36, aniso: 0.45, layers: [brushed, scratches], var: 0.03}
-  alu_frame_phone:  {base: [0.55, 0.57, 0.60], metallic: 1.0, roughness: 0.28, aniso: 0.5, layers: [brushed, scratches], var: 0.02}
+  alu_frame_phone:  {base: [0.55, 0.57, 0.60], metallic: 1.0, roughness: 0.28, aniso: 0.5, layers: [brushed, scratches], var: 0.02, scratch_scale: 4.0}
   alu_extrusion:    {base: [0.78, 0.79, 0.80], metallic: 1.0, roughness: 0.38, aniso: 0.5, layers: [brushed, wear], var: 0.03}
   black_anodized:   {base: [0.025, 0.025, 0.028], metallic: 0.0, roughness: 0.42, coat: 0.15, layers: [scratches, wear], var: 0.04}
   steel_stainless:  {base: [0.66, 0.66, 0.65], metallic: 1.0, roughness: 0.22, aniso: 0.3, layers: [scratches], var: 0.03}
@@ -898,6 +902,8 @@ film:
     - ["600", "phones per hour"]
     - ["6 s", "one phone every"]
   hud: true
+  screen_page_s: 2.0                 # A: HMI dashboards refresh every 2 s
+  dust_specks: 220                   # A: specks scattered in the hero work-light volume
 shots:
   - id: 1
     title: "Establishing"

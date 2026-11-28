@@ -175,7 +175,8 @@ def _principled(name, p):
         nz = noise((4.0, 2500.0, 2500.0), 1.0)
         rough_add(centred(nz.outputs["Fac"], 1.0), 0.10)
     if "scratches" in layers:
-        for ang, sc in ((0.6, 900.0), (2.1, 1300.0)):
+        k = p.get("scratch_scale", 1.0)
+        for ang, sc in ((0.6, 900.0 * k), (2.1, 1300.0 * k)):
             mp = N.new("ShaderNodeMapping")
             mp.inputs["Rotation"].default_value = (0.3, 0.2, ang)
             mp.inputs["Scale"].default_value = (sc, sc * 0.02, sc)

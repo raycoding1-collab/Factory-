@@ -49,6 +49,7 @@ def build(seg, profile, threads=None):
             B.bake_scalar(ext, "location", 2, frames, -R + stroke)
             vis = loaded[:, k]
             B.key_visibility(comp, frames, vis)
+    servo_xy = xy if True else None
     # feeder tape advance: each pick indexes that feeder by one tape pitch (2 mm)
     # boards: n on the module (components of earlier modules present, this module appears as placed)
     for k in (nref - 1, nref, nref + 1):
@@ -94,4 +95,6 @@ def build(seg, profile, threads=None):
         seg = dict(seg)
         seg["cam"] = [[u, [p[0] + cx, p[1] + cy, p[2]], [q[0] + cx, q[1] + cy, q[2]]] for u, p, q in seg["cam"]]
         camera_rig(seg, frames, c, W)
-    return {"events": events, "t0": t0, "station": SID, "label": f"1.{plan.st.index:03d}  High-speed placement"}
+    from shots.common import servo_curve
+    sv = servo_curve(servo_xy, times, [pm["gantry_vmax"], pm["gantry_vmax"]])
+    return {"events": events, "t0": t0, "station": SID, "label": f"1.{plan.st.index:03d}  High-speed placement", "servo": sv}

@@ -35,6 +35,32 @@ limit (the user flagged it); `render/parallel.py` still supports `--worker k/W` 
 
 ## Log
 
+- M2 (in progress): motion for the six hero assembly stations (mainboard SCARA pick/place with
+  up-camera alignment, BTB 6-axis buckling at 8 N <= 10 N, blow-fed screwdriving, Cartesian
+  adhesive dispensing, back-glass SCARA, pneumatic press), SMT (printer, SPI, dual-gantry revolver
+  placement with per-nozzle timing, reflow tunnel + wetting, AOI strobes), board tester (6-axis +
+  40 drawers), leak test, dome, AF chart, display colour, RF shield boxes, aging loader, packaging,
+  AGVs. Pallet flow with pre-stop queues and S-curve exchanges (no overlaps, tested).
+  Self-review fixes: (1) parts teleported 57 mm at pick-up because `attach` fired after the retract
+  -> attach now at vacuum build (continuity test added); (2) tray shuttle moved the part away just
+  before the pick -> indexes only after lift-off; (3) adhesive cycle overran the takt -> 150 mm/s +
+  pre-positioning; (4) SCARA standard cycle needed >30 g with sequential moves -> arch motion
+  (overlap 0.7) with realistic joint speeds; (5) printer shot camera only saw the mirror stencil ->
+  split into stroke / separation (board-level) / SPI cuts; (6) tunnel fill light 1000x too strong.
+  Render budget decided (see "Render budget" below).
+
+## Render budget (decided before lookdev, confirmed at M5)
+
+Measured: Cycles CPU ~4.6 s per sample at 4K on this 4-core box, OIDN HIGH ~40 s per 4K frame.
+Native 4K would cost ~50-90 s/frame -> 30-45 h for the film even after the brief's trade-offs.
+Applied, in the brief's order, plus one more that this machine forces:
+1. low samples (8 spp adaptive) with strong denoising (OIDN HIGH);
+2. 30 fps for wide segments (lens <= 35 mm, real time); 60 fps kept for medium/macro/slow-motion;
+3. no shot trimmed (not needed once 4 applies);
+4. render at 1920x1080 and Lanczos-upscale to the 3840x2160 / 60 fps deliverable.
+One render pass (`review` profile) feeds both the M4 review edit (1080p30) and the M5 final edit
+(4K60). ~1,914 frames x ~19 s = ~10 h projected (to be re-measured on 3 representative frames).
+
 - M1 done. 105 stations placed by `anim/takt.py` over exactly 310.0 m (6 bottom + 13 top placement
   modules from the line balance, two 40-slot board testers, 6 leak fixtures, 2,520-phone aging chamber,
   49 test stations). Stills: `review/m1/m1_aerial.png` (11 lines, stage colours: blue SMT, teal board

@@ -180,10 +180,14 @@ def build_mix(profile):
         placed.append({"type": e["type"], "film_t": e["film_t"], "frame": e["frame"], "fps": e["fps"], "seg": e["seg"],
                        "sample": int(round(e["film_t"] * SR))})
     # loudness normalisation + true-peak limiting
-    L = lufs(buf)
-    buf *= db(au["target_lufs"] - L)
-    buf = limiter(buf, au["true_peak_dbfs"] - 0.3)
-    L2 = lufs(buf)
+    raw = buf.copy()
+    gain = au["target_lufs"] - lufs(raw)
+    for _ in range(4):                      # normalise -> limit, iterate until on target
+        buf = limiter(raw * db(gain), au["true_peak_dbfs"] - 0.3)
+        L2 = lufs(buf)
+        if abs(L2 - au["target_lufs"]) < 0.15:
+            break
+        gain += au["target_lufs"] - L2
     tp = true_peak(buf)
     os.makedirs(os.path.join(ROOT, "out", "audio"), exist_ok=True)
     wav = os.path.join(ROOT, "out", "audio", f"film_{profile}.wav")

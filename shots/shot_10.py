@@ -13,7 +13,7 @@ from build.conveyor import pallet, pallet_conveyor
 from build.lighting import area_light
 from build.packaging import build_packaging_cell, retail_box
 from shots import bake as B
-from shots.common import begin, camera_rig, frame_times, hall_context, station_world
+from shots.common import begin, camera_rig, frame_times, hall_context, servo_curve, station_world
 
 
 def build(seg, profile, threads=None):
@@ -115,4 +115,7 @@ def build(seg, profile, threads=None):
     v = sp["lighting"]["vision"]
     area_light("vis", c, (W[0, 3], 0.0, 1.75), (0, 0, 0), 0.8, v["work_light_w"], color=tuple(v["color_rgb"]), size_y=0.4)
     camera_rig(seg, frames, c, W)
-    return {"events": events, "t0": t0, "station": st.id, "label": lbl}
+    info = {"events": events, "t0": t0, "station": st.id, "label": lbl}
+    if seg["name"] == "a":
+        info["servo"] = servo_curve(q, times, an.model.vmax)
+    return info

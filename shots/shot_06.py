@@ -9,7 +9,7 @@ from anim.spec import S
 from anim.stations import assembly as A
 from build.common import coll, look_at_euler
 from build.lighting import area_light
-from shots.common import begin, camera_rig, frame_times, hall_context, seg_frames, station_world
+from shots.common import begin, camera_rig, frame_times, hall_context, seg_frames, servo_curve, station_world
 from shots.hero_scene import build_station_scene
 
 SEG_STATION = {"a": "mainboard", "b": "btb", "c": "screws_1", "d": "adhesive", "e": "back_glass", "f": "press"}
@@ -54,4 +54,7 @@ def build(seg, profile, threads=None):
     frames, _ = frame_times(t0, n, fps, slowmo)
     camera_rig(seg, frames, c, W)
     lbl = f"{st.stage}.{st.index:03d}  {st.name}"
-    return {"events": out["events"], "t0": t0, "station": sid, "label": lbl}
+    info = {"events": out["events"], "t0": t0, "station": sid, "label": lbl}
+    if "q" in out:
+        info["servo"] = servo_curve(out["q"], out["times"], anim.model.vmax)
+    return info

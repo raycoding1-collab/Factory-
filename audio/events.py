@@ -12,6 +12,7 @@ from anim.spec import S  # noqa: E402
 
 def timeline(profile):
     """Ordered segments with film start time, duration, fps, slowmo and their metadata."""
+    profile = S()["render"]["profiles"][profile].get("render_from", profile)
     out = []
     t = 0.0
     for sh in S()["shots"]:

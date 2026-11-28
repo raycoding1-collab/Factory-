@@ -28,9 +28,11 @@ def segments(shot_id):
 
 
 def seg_fps(seg, profile):
+    """Render fps of a segment. review: wides 30 fps, medium/macro/slow-motion 60 fps."""
     p = S()["render"]["profiles"][profile]
-    if profile == "final" and seg.get("wide"):
-        return p.get("fps_wide", p["fps"])
+    if "fps_macro" in p:
+        wide = seg["lens"] <= p["wide_lens_mm"] and seg.get("slowmo", 1) == 1 and not seg.get("macro")
+        return p["fps"] if wide else p["fps_macro"]
     return p["fps"]
 
 
@@ -95,7 +97,43 @@ def camera_rig(seg, frames, c, W=None, parent=None):
     cd.dof.focus_distance = focus[0]
     bake_keys(cd, "dof.focus_distance", frames, np.array(focus))
     bpy.context.scene.camera = cam
+    dress_scene(frames, seg)
     return cam
+
+
+def dress_scene(frames, seg):
+    """Finishing pass for every shot: running HMI dashboards, dust specks near the work lights."""
+    from build.screens import dashboard_material, key_pages
+    sc = bpy.context.scene
+    fps = sc.render.fps
+    slowmo = seg.get("slowmo", 1)
+    mat, pages = dashboard_material()
+    for o in list(bpy.data.objects):
+        if o.type == "MESH" and o.name.endswith("_screen") and o.users_collection and not o.users_collection[0].name.startswith("LIB"):
+            if o.material_slots:
+                o.material_slots[0].link = "OBJECT"
+                o.material_slots[0].material = mat
+                key_pages(o, frames, fps, slowmo, S()["film"]["screen_page_s"], pages)
+    _dust(frames)
+
+
+def _dust(frames):
+    """Rare dust specks drifting slowly in the light beams (filtered, positive-pressure air)."""
+    from build.common import rng, sphere
+    lights = [o for o in bpy.data.objects if o.type == "LIGHT" and (o.name.startswith("work") or o.name.startswith("vis"))]
+    if not lights:
+        return
+    c = coll("DUST")
+    r = rng("dust")
+    n = S()["film"]["dust_specks"]
+    from build.materials import M
+    for i in range(n):
+        L = lights[i % len(lights)]
+        p = np.array(L.matrix_world.translation) + np.array([r.uniform(-0.5, 0.5), r.uniform(-0.4, 0.4), -r.uniform(0.05, 0.7)])
+        o = sphere(f"dust{i}", r.uniform(0.00002, 0.00006), tuple(p), c, M("chart_matte"), seg=6, ring=3)
+        v = r.normal(0, 0.004, 3)
+        t = (np.asarray(frames) - frames[0]) / bpy.context.scene.render.fps / max(1.0, 1.0)
+        bake_keys(o, "location", frames, p[None, :] + t[:, None] * v[None, :])
 
 
 def begin(profile, seg, threads=None):
@@ -155,3 +193,13 @@ def anchor_time(seg, ev_time):
 
 def run_shot_module(shot_id):
     return importlib.import_module(f"shots.shot_{int(shot_id):02d}")
+
+
+def servo_curve(q, times, vmax):
+    """Per-frame normalised joint speed (max over joints of |dq/dt| / vmax) for the servo whine."""
+    q = np.asarray(q, dtype=float)
+    if len(q) < 2:
+        return [0.0] * len(q)
+    dt = np.gradient(np.asarray(times, dtype=float))
+    v = np.abs(np.gradient(q, axis=0)) / dt[:, None]
+    return [float(x) for x in np.max(v / np.asarray(vmax)[None, :], axis=1)]
