@@ -33,7 +33,25 @@ limit (the user flagged it); `render/parallel.py` still supports `--worker k/W` 
 - [ ] M4 All shots in review quality + edit + sound
 - [ ] M5 Final render, encode, publish
 
+## NEXT STEPS (resume here)
+
+1. Check `out/overnight.log` (detached queue: M3 stills -> `review/m3/`, budget -> `out/budget.json`,
+   shot 6 review render -> `frames/review/s06*`, previews -> `out/review/`). M2 drafts/collisions:
+   `review/m2/` (contact sheets, `collision_report.json`, `motion_report.md`).
+2. Commit M2 + M3 results; review M3 stills (6b camera was moved to a side view; verify the pin press).
+3. Look-check the other shots at 960x540 (`look.py`-style single frames): 1, 2a/b/c, 3a/b, 4a/b/c, 5, 7, 8, 9, 10.
+   Known: 3a camera pulled back, 4b tunnel fill lowered; untested since.
+4. Apply the budget decision (PROGRESS "Render budget") with the measured s/frame; launch
+   `python tools/build.py --profile review --all` (render) in the background, then
+   `python audio/mix.py --profile review`, `python render/edit.py --profile review --film` (M4),
+   `python render/edit.py --profile final --film` (M5, 4K60 from the review frames).
+5. Publish: LFS (lfs.github.com) is blocked by the network policy and no tool can create a GitHub
+   Release, so commit the final MP4 encoded to < 100 MB (two-pass) under `release/` and say so.
+
 ## Log
+
+- 2026-11-28 18:20 UTC: paused at the user's usage limit (97 %). Resume scheduled 21:15 UTC.
+  M2: mainboard, BTB, screws, adhesive = 0 collisions (back glass + press were rendering).
 
 - M2 (in progress): motion for the six hero assembly stations (mainboard SCARA pick/place with
   up-camera alignment, BTB 6-axis buckling at 8 N <= 10 N, blow-fed screwdriving, Cartesian
