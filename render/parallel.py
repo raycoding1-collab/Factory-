@@ -45,6 +45,8 @@ def seg_meta(tag, profile):
 
 
 def chunks(frames, n):
+    if not frames:
+        return []
     k = max(1, min(n, len(frames)))
     size = -(-len(frames) // k)
     return [frames[i:i + size] for i in range(0, len(frames), size)]
