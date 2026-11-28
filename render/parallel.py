@@ -98,7 +98,9 @@ def main(argv=None):
             lo, hi = map(int, a.frames.split("-"))
             frames = [f for f in frames if lo <= f <= hi]
         todo = [f for f in frames if not os.path.exists(os.path.join(out, f"f_{f:04d}.png"))]
-        cks = chunks(todo, a.chunks)
+        # each chunk reloads the scene (~40 s): keep chunks >= 8 frames, but at least one per job
+        n_ck = min(a.chunks, max(jobs, len(todo) // 8))
+        cks = chunks(todo, n_ck)
         cks = [c for i, c in enumerate(cks) if i % a.workers == a.worker]
         if not cks:
             log(f"{tag}: nothing to do ({len(frames)} frames present)")
