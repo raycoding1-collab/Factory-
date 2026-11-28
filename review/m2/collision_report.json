@@ -1,0 +1,106 @@
+[
+ {
+  "frames": 90,
+  "checked_pairs": 120,
+  "violations": [],
+  "allowed_contacts": 18,
+  "station": "mainboard",
+  "build_s": 0.9,
+  "serials": [
+   997,
+   998,
+   999,
+   1000,
+   1001
+  ],
+  "render_s_per_frame": 1.63
+ },
+ {
+  "frames": 90,
+  "checked_pairs": 436,
+  "violations": [],
+  "allowed_contacts": 552,
+  "station": "btb",
+  "build_s": 9.3,
+  "serials": [
+   997,
+   998,
+   999,
+   1000,
+   1001,
+   1002,
+   1003
+  ],
+  "render_s_per_frame": 2.34
+ },
+ {
+  "frames": 90,
+  "checked_pairs": 296,
+  "violations": [],
+  "allowed_contacts": 3,
+  "station": "screws_1",
+  "build_s": 7.5,
+  "serials": [
+   997,
+   998,
+   999,
+   1000,
+   1001,
+   1002,
+   1003
+  ],
+  "render_s_per_frame": 2.39
+ },
+ {
+  "frames": 90,
+  "checked_pairs": 16,
+  "violations": [],
+  "allowed_contacts": 0,
+  "station": "adhesive",
+  "build_s": 0.3,
+  "serials": [
+   997,
+   998,
+   999,
+   1000,
+   1001,
+   1002,
+   1003
+  ],
+  "render_s_per_frame": 1.67
+ },
+ {
+  "frames": 90,
+  "checked_pairs": 142,
+  "violations": [],
+  "allowed_contacts": 651,
+  "station": "back_glass",
+  "build_s": 0.9,
+  "serials": [
+   997,
+   998,
+   999,
+   1000,
+   1001,
+   1002,
+   1003
+  ],
+  "render_s_per_frame": 1.68
+ },
+ {
+  "frames": 90,
+  "checked_pairs": 12,
+  "violations": [],
+  "allowed_contacts": 227,
+  "station": "press",
+  "build_s": 0.3,
+  "serials": [
+   999,
+   1000,
+   1001,
+   1002,
+   1003
+  ],
+  "render_s_per_frame": 1.51
+ }
+]
