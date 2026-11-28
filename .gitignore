@@ -1,0 +1,18 @@
+# Blender install (reproducible via tools/install_blender.sh)
+tools/blender/
+# Render outputs and caches: never commit frame sequences
+frames/
+out/
+cache/
+*.exr
+*.blend1
+*.blend
+__pycache__/
+.pytest_cache/
+*.pyc
+# large media
+*.mp4
+*.mov
+*.mkv
+*.wav
+!review/**/*.png
