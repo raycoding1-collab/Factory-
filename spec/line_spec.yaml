@@ -520,7 +520,8 @@ render:
       fps_macro: 30                  # time limit: all segments at 30 fps (slow motion keeps its 4x/8x time base)
       wide_lens_mm: 50               # real-time segments up to 50 mm render at 30 fps (not macro / slow-mo)
       engine: CYCLES
-      samples: 2                     # budget trade-off 1: low samples + strong (HIGH) denoising
+      samples: 3                     # budget trade-off 1: low samples + strong (HIGH) denoising (wide cuts)
+      samples_macro: 4               # macro / slow-motion / medium cuts (denoiser waxiness shows most there)
       adaptive_threshold: 0.05
       denoise: true
       denoise_quality: HIGH

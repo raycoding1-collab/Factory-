@@ -140,7 +140,10 @@ def begin(profile, seg, threads=None):
     """Fresh scene with render settings for one segment."""
     sc = reset_scene()
     fps = seg_fps(seg, profile)
-    apply_profile(sc, profile, threads=threads, fps=fps)
+    p = S()["render"]["profiles"][profile]
+    wide = seg["lens"] <= p.get("wide_lens_mm", 0) and seg.get("slowmo", 1) == 1 and not seg.get("macro") and seg["lens"] < 50
+    ov = {"samples": p["samples_macro"]} if ("samples_macro" in p and not wide) else None
+    apply_profile(sc, profile, threads=threads, fps=fps, overrides=ov)
     n = seg_frames(seg, profile)
     sc.frame_start, sc.frame_end = 1, n
     sc["sim_rate"] = 1.0 / seg.get("slowmo", 1)
