@@ -60,10 +60,15 @@ def cell(name, L, D, H, c, stage=1, detail="medium", label=None, front=1.0, base
     fh = bc["foot_h_m"]
     box(name + "_base", (L, D, base_h - fh), (0, 0, fh), c, M("powder_white"), bevel=0.004, origin="bottom", parent=root)
     if detail == "far":
-        box(name + "_top", (L, D, H - base_h), (0, 0, base_h), c, M("polycarbonate"), origin="bottom", parent=root)
+        # LOD for the dark hall: opaque body, a faint lit window strip on the operator side
+        # (machine interiors seen from far away), and the stack light. No transparency (cheap).
+        box(name + "_top", (L, D, H - base_h), (0, 0, base_h), c, M("powder_grey"), origin="bottom", parent=root)
         if interior_light:
-            o = box(name + "_glow", (L * 0.9, D * 0.8, 0.02), (0, 0, H - 0.08), c, M("led_white"), parent=root)
-            emit(o, 0.5)
+            wz = base_h + (H - base_h) * 0.45
+            for sy in (-1, 1):
+                o = box(f"{name}_glow{sy}", (L * 0.86, 0.004, (H - base_h) * 0.5), (0, sy * (D / 2 + 0.002), wz), c, M("led_white"),
+                        parent=root)
+                emit(o, S()["build"]["cell"]["far_window_glow"])
         stack_light(name + "_stack", (L / 2 - 0.08, -front * (D / 2 - 0.08), H), c, parent=root)
         return parts
     for sx in (-1, 1):

@@ -145,6 +145,7 @@ def begin(profile, seg, threads=None):
     sc.frame_start, sc.frame_end = 1, n
     sc["sim_rate"] = 1.0 / seg.get("slowmo", 1)
     lighting.set_world(sc)
+    sc.view_settings.exposure += seg.get("ev", 0.0)        # per-cut camera exposure (aperture/ISO)
     # slow-motion shots are rendered at a higher effective frame rate: the 180-degree
     # shutter applies to the slowed time base (sim shutter = 0.5 / (fps * slowmo))
     return sc, fps, n
@@ -166,11 +167,8 @@ def hall_context(c, x0, x1, lit=False, n_side=1, lines=True, detail="far", skip=
     cx = 0.5 * (x0 + x1)
     W = 2 * (n_side + 0.5) * sp["line"]["line_pitch_m"]
     plane("ctx_floor", (x1 - x0) + 40, W + 20, (cx, 0, 0), c, M("esd_floor"))
-    tile = ceiling_tile(lit)
-    gx = sp["hall"]["column_grid_x_m"]
-    for i in range(int((x1 - x0) / gx) + 4):
-        for j in range(-n_side - 1, n_side + 2):
-            instance_of(f"ctx_ceil_{i}_{j}", tile, (x0 - 2 * gx + (i + 0.5) * gx, j * sp["line"]["line_pitch_m"], 0), c=c)
+    # lights out: the clean-room ceiling is a dark plane at this distance (grid only in shot 1)
+    plane("ctx_ceiling", (x1 - x0) + 40, W + 20, (cx, 0, sp["hall"]["ceiling_height_m"]), c, M("powder_dark"), rot=(math.pi, 0, 0))
     if not lines:
         return
     skip = set(skip or [])

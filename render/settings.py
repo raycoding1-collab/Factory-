@@ -96,6 +96,10 @@ def setup_compositor(sc, enable=True):
         sc.render.use_compositing = False
         return None
     sc.render.use_compositing = True
+    try:
+        sc.render.compositor_device = "CPU"          # no GPU / EGL in this container
+    except Exception:
+        pass
     ng = bpy.data.node_groups.get("LensFinish")
     if ng:
         sc.compositing_node_group = ng

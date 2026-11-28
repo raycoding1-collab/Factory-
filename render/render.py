@@ -25,6 +25,10 @@ def main(argv):
     ap.add_argument("--res", default="")
     a = ap.parse_args(argv)
     sc = bpy.context.scene
+    try:
+        sc.render.compositor_device = "CPU"
+    except Exception:
+        pass
     if a.threads:
         sc.render.threads_mode = "FIXED"
         sc.render.threads = a.threads
