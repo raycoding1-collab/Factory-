@@ -75,7 +75,7 @@ def build_aging(st, c, detail="medium"):
             continue
         P.append((x, y, z))
         ROT.append((0, 0, 0 if wall > 0 else math.pi))
-        IDX.append(int(r.integers(pages)))
+        IDX.append(int(r.integers(pages)) if r.random() < 0.25 else int(r.integers(6)))
     inst = gn_points_instancer(f"{st.id}_phones", np.array(P), _only_bodies(lib), c,
                                attrs={"rot": np.array(ROT), "idx": np.array(IDX)})
     inst.parent = root

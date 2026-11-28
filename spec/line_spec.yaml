@@ -485,7 +485,7 @@ lighting:
   screen_strength: 3.2               # A
   stack_light_strength: 14.0         # A
   reflow_glow_strength: 6.0          # A
-  aging_display_strength: 2.4        # A
+  aging_display_strength: 4.0        # A
 
 look:
   view_transform: AgX
@@ -514,12 +514,13 @@ render:
       motion_blur: false
       compositor: false
     review:                          # THE render pass (frames shared by the review and final edits)
-      resolution: [1920, 1080]
+      resolution: [1440, 810]        # budget trade-off 4: render res (measured 24 s/frame warm); edits upscale
+      edit_resolution: [1920, 1080]
       fps: 30                        # wide segments (lens <= wide_lens_mm)
       fps_macro: 60                  # medium, macro and slow-motion segments keep 60 fps
-      wide_lens_mm: 35
+      wide_lens_mm: 50               # real-time segments up to 50 mm render at 30 fps (not macro / slow-mo)
       engine: CYCLES
-      samples: 8                     # budget trade-off 1: low samples + strong (HIGH) denoising
+      samples: 4                     # budget trade-off 1: low samples + strong (HIGH) denoising
       adaptive_threshold: 0.05
       denoise: true
       denoise_quality: HIGH
@@ -540,11 +541,11 @@ render:
       compositor: true
       png_depth: 16
   light_paths:                       # A
-    max_bounces: 8
-    diffuse: 3
-    glossy: 4
-    transmission: 8
-    transparent: 8
+    max_bounces: 6
+    diffuse: 2
+    glossy: 3
+    transmission: 4
+    transparent: 4
     volume: 0
     clamp_indirect: 8.0
     filter_glossy: 0.8
@@ -760,6 +761,8 @@ materials:
   rf_absorber:      {base: [0.025, 0.03, 0.035], metallic: 0.0, roughness: 0.95, layers: [], var: 0.02}
   graybox:          {base: [0.5, 0.5, 0.5], metallic: 0.0, roughness: 0.6, layers: [], var: 0.0}
 emissive:
+  # minor emitters (stack lights, LEDs, screens) are excluded from light sampling: they glow when seen
+  # but are not sampled as light sources (cheap); see build/materials.py NO_SAMPLE
   vision_white:  {color: [0.86, 0.95, 1.0], strength: 120.0}
   vision_red:    {color: [1.0, 0.08, 0.04], strength: 60.0}
   vision_blue:   {color: [0.15, 0.35, 1.0], strength: 60.0}
@@ -771,7 +774,7 @@ emissive:
   led_green:     {color: [0.15, 1.0, 0.3], strength: 8.0}
   led_amber:     {color: [1.0, 0.5, 0.05], strength: 8.0}
   led_white:     {color: [0.9, 0.95, 1.0], strength: 10.0}
-  reflow_glow:   {color: [1.0, 0.38, 0.12], strength: 6.0}
+  reflow_glow:   {color: [1.0, 0.38, 0.12], strength: 1.2}
   laser_line:    {color: [1.0, 0.05, 0.03], strength: 300.0}
   spi_fringe:    {color: [0.55, 0.70, 1.0], strength: 40.0}
   ffu_panel:     {color: [1.0, 0.99, 0.97], strength: 22.0}
@@ -912,15 +915,13 @@ shots:
   - id: 1
     title: "Establishing"
     segments:
-      - {name: a, dur: 5.0, slowmo: 1, anchor: null, t_offset: 0.0, lens: 24, fstop: 4.0, wide: true,
+      - {name: a, dur: 5.0, slowmo: 1, anchor: null, t_offset: 0.0, lens: 24, fstop: 4.0, wide: true, ev: 1.3,
          cam: [[0.0, [96.0, 4.6, 1.35], [190.0, -26.0, 1.2]], [1.0, [97.2, 4.6, 4.3], [190.0, -26.0, 0.6]]]}
   - id: 2
     title: "Paste printing"
     segments:
-      - {name: a, dur: 1.5, slowmo: 1, anchor: print_t, event: squeegee_start, t_offset: -0.2, lens: 50, fstop: 8.0,
-         cam: [[0.0, [0.16, -0.24, 0.985], [0.0, -0.02, 0.91]], [1.0, [0.15, -0.22, 0.975], [0.0, 0.0, 0.91]]]}
-      - {name: b, dur: 0.9, slowmo: 1, anchor: print_t, event: separation, t_offset: -0.15, lens: 100, fstop: 11.0, macro: true,
-         cam: [[0.0, [0.016, -0.115, 0.9035], [0.010, 0.0, 0.9010]], [1.0, [0.014, -0.112, 0.9020], [0.010, 0.0, 0.9008]]]}
+      - {name: a, dur: 2.4, slowmo: 1, anchor: print_t, event: squeegee_start, t_offset: -0.25, lens: 40, fstop: 8.0,
+         cam: [[0.0, [0.03, -0.30, 0.952], [0.0, 0.0, 0.915]], [1.0, [0.025, -0.28, 0.950], [0.0, 0.0, 0.915]]]}
       - {name: c, dur: 1.6, slowmo: 1, anchor: spi_t, event: scan_start, t_offset: 0.05, lens: 100, fstop: 11.0,
          cam: [[0.0, [0.030, -0.085, 0.975], [0.004, 0.012, 0.9015]], [1.0, [0.026, -0.080, 0.972], [0.004, 0.016, 0.9015]]]}
   - id: 3
@@ -933,8 +934,8 @@ shots:
   - id: 4
     title: "Reflow"
     segments:
-      - {name: a, dur: 1.5, slowmo: 1, anchor: reflow_t, event: board_enter, t_offset: -0.6, lens: 35, fstop: 5.6,
-         cam: [[0.0, [-3.55, -0.42, 1.08], [-3.20, 0.0, 0.92]], [1.0, [-3.50, -0.38, 1.06], [-3.20, 0.0, 0.92]]]}
+      - {name: a, dur: 1.5, slowmo: 1, anchor: reflow_t, event: board_enter, t_offset: -0.6, lens: 35, fstop: 5.6, ev: 1.0,
+         cam: [[0.0, [-3.62, -0.16, 0.948], [-3.25, 0.0, 0.915]], [1.0, [-3.60, -0.15, 0.946], [-3.25, 0.0, 0.915]]]}
       - {name: b, dur: 1.5, slowmo: 4, anchor: reflow_t, event: liquidus, t_offset: -0.06, lens: 100, fstop: 11.0, macro: true,
          cam: [[0.0, [0.0, -0.06, 0.935], [0.0, 0.0, 0.9012]], [1.0, [0.002, -0.058, 0.934], [0.0, 0.0, 0.9012]]]}
       - {name: c, dur: 1.0, slowmo: 1, anchor: aoi_t, event: inspect, t_offset: 0.3, lens: 50, fstop: 5.6,
@@ -942,8 +943,8 @@ shots:
   - id: 5
     title: "Board test"
     segments:
-      - {name: a, dur: 4.0, slowmo: 1, anchor: board_cal, event: cycle, t_offset: 0.0, lens: 35, fstop: 5.6,
-         cam: [[0.0, [0.95, 1.05, 1.55], [0.0, 0.0, 1.0]], [1.0, [0.80, 1.10, 1.50], [0.0, 0.0, 1.0]]]}
+      - {name: a, dur: 4.0, slowmo: 1, anchor: board_cal, event: cycle, t_offset: 0.0, lens: 28, fstop: 5.6,
+         cam: [[0.0, [1.25, 0.10, 1.62], [0.0, 0.0, 1.0]], [1.0, [1.10, 0.05, 1.58], [0.0, 0.0, 1.0]]]}
   - id: 6
     title: "Hero assembly"
     segments:
@@ -951,10 +952,10 @@ shots:
          cam: [[0.0, [0.40, 0.92, 1.40], [0.02, -0.04, 0.93]], [1.0, [0.34, 0.93, 1.37], [0.02, -0.04, 0.93]]]}
       - {name: b, dur: 1.5, slowmo: 4, anchor: btb, event: contact, t_offset: -0.18, lens: 100, fstop: 11.0, macro: true, ev: 0.6,
          cam: [[0.0, [0.080, 0.040, 0.943], [0.0262, 0.0236, 0.9275]], [1.0, [0.078, 0.039, 0.942], [0.0262, 0.0236, 0.9275]]]}
-      - {name: c, dur: 1.2, slowmo: 1, anchor: screws_1, event: screw_start, t_offset: -0.45, lens: 50, fstop: 8.0,
-         cam: [[0.0, [0.16, 0.20, 1.03], [0.02, 0.0, 0.93]], [1.0, [0.15, 0.19, 1.02], [0.02, 0.0, 0.93]]]}
-      - {name: d, dur: 1.3, slowmo: 4, anchor: adhesive, event: dispense_start, t_offset: 0.4, lens: 85, fstop: 11.0, macro: true, ev: -1.6,
-         cam: [[0.0, [0.10, 0.12, 0.985], [0.05, 0.03, 0.929]], [1.0, [0.09, 0.115, 0.98], [0.05, 0.03, 0.929]]]}
+      - {name: c, dur: 1.2, slowmo: 1, anchor: screws_1, event: screw_start, t_offset: -0.45, lens: 50, fstop: 8.0, ev: -0.8,
+         cam: [[0.0, [0.21, 0.17, 1.05], [0.07, -0.03, 0.93]], [1.0, [0.20, 0.16, 1.04], [0.07, -0.03, 0.93]]]}
+      - {name: d, dur: 1.3, slowmo: 4, anchor: adhesive, event: dispense_start, t_offset: 0.4, lens: 85, fstop: 11.0, macro: true, ev: -0.6, rig: needle,
+         cam: [[0.0, [0.050, -0.070, 0.032], [0.0, 0.0, -0.001]], [1.0, [0.046, -0.067, 0.030], [0.0, 0.0, -0.001]]]}
       - {name: e, dur: 1.3, slowmo: 1, anchor: back_glass, event: cycle, t_offset: 1.0, lens: 35, fstop: 5.6,
          cam: [[0.0, [0.50, 0.62, 1.20], [0.0, -0.06, 0.95]], [1.0, [0.46, 0.60, 1.18], [0.0, -0.06, 0.95]]]}
       - {name: f, dur: 1.2, slowmo: 1, anchor: press, event: press_down, t_offset: -0.25, lens: 35, fstop: 5.6,
@@ -965,7 +966,7 @@ shots:
       - {name: a, dur: 1.5, slowmo: 1, anchor: leak, event: lid_close, t_offset: -0.6, lens: 35, fstop: 5.6,
          cam: [[0.0, [0.60, 0.75, 1.35], [0.0, 0.0, 1.0]], [1.0, [0.55, 0.73, 1.33], [0.0, 0.0, 1.0]]]}
       - {name: b, dur: 1.5, slowmo: 1, anchor: cosmetic, event: capture, t_offset: 0.0, lens: 35, fstop: 5.6,
-         cam: [[0.0, [0.30, 0.38, 1.18], [0.0, 0.0, 1.02]], [1.0, [0.28, 0.36, 1.17], [0.0, 0.0, 1.02]]]}
+         cam: [[0.0, [0.34, 0.06, 1.035], [0.0, 0.0, 1.06]], [1.0, [0.32, 0.05, 1.035], [0.0, 0.0, 1.06]]]}
   - id: 8
     title: "Final test"
     segments:
@@ -985,7 +986,7 @@ shots:
     segments:
       - {name: a, dur: 2.0, slowmo: 1, anchor: phone_in_box, event: cycle, t_offset: 1.0, lens: 35, fstop: 5.6,
          cam: [[0.0, [0.55, 0.65, 1.30], [0.0, 0.0, 0.98]], [1.0, [0.52, 0.63, 1.28], [0.0, 0.0, 0.98]]]}
-      - {name: b, dur: 2.0, slowmo: 1, anchor: outfeed, event: exit, t_offset: -1.0, lens: 24, fstop: 4.0, wide: true,
+      - {name: b, dur: 2.0, slowmo: 1, anchor: outfeed, event: exit, t_offset: -1.0, lens: 24, fstop: 4.0, wide: true, ev: 1.0,
          cam: [[0.0, [1.2, 1.6, 1.4], [0.0, 0.0, 0.95]], [1.0, [4.2, 6.5, 3.6], [-6.0, 0.0, 1.0]]]}
 
 # -----------------------------------------------------------------------------

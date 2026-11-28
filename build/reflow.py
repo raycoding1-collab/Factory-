@@ -70,7 +70,8 @@ def build_reflow(st, c, detail="medium"):
     root = empty(f"STN_{st.id}", (st.xc, 0, 0), c=c, size=0.1)
     L, W, H = st.L, st.D, st.H
     # lower body + hood (hood split along the tunnel; inside surfaces dark steel)
-    box(f"{st.id}_lower", (L, W, zc - 0.05), (0, 0, 0.06), c, M("powder_white"), bevel=0.01, origin="bottom", parent=root)
+    # lower body stops below the bottom nozzle plates (zc - 0.05): the board runs above it
+    box(f"{st.id}_lower", (L, W, zc - 0.05 - 0.06), (0, 0, 0.06), c, M("powder_white"), bevel=0.01, origin="bottom", parent=root)
     hood = box(f"{st.id}_hood", (L, W, H - zc - th - 0.02), (0, 0, zc + th + 0.02), c, M("powder_white"), bevel=0.01, origin="bottom",
                parent=root)
     # tunnel walls (so the inside is enclosed) and nozzle plates top/bottom with warm glow
@@ -95,7 +96,7 @@ def build_reflow(st, c, detail="medium"):
                         M("reflow_glow"), origin="bottom", parent=root)
                 emit(g, 0.15 + 0.85 * frac ** 2)
         if heat:
-            area_light(f"{st.id}_z{k}_light", c, (st.xc + x, 0, zc + th - 0.005), (0, 0, 0), zl * 0.8, 6.0 * (0.2 + frac ** 2),
+            area_light(f"{st.id}_z{k}_light", c, (st.xc + x, 0, zc + th - 0.005), (0, 0, 0), zl * 0.8, 0.25 * (0.2 + frac ** 2),
                        color=sp["emissive"]["reflow_glow"]["color"], size_y=tw * 0.8, parent=None)
         # zone dividers (thin) and labels on the hood
         box(f"{st.id}_div{k}", (0.004, W, H - zc - th), (x - zl / 2, 0, zc + th + 0.02), c, M("powder_grey"), origin="bottom", parent=root)

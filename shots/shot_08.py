@@ -6,7 +6,7 @@ import numpy as np
 
 from anim.spec import S
 from anim.stations.testers import ChartTest, DisplayTest, ShieldBox
-from build.common import coll, empty, plane
+from build.common import coll, empty, look_at_euler, plane
 from build.lighting import area_light
 from build.materials import M, emit, oled_material
 from build.screens import chart_material
@@ -91,7 +91,11 @@ def build(seg, profile, threads=None):
         bx = box_obj.location
         events = an.events(times[0], times[-1])
         seg = dict(seg)
-        seg["cam"] = [[u, [p[0] + bx[0], p[1], p[2] - 1.05 + bx[2] + 0.18], [bx[0], bx[1], bx[2] + 0.18]] for u, p, q in seg["cam"]]
+        seg["cam"] = [[0.0, [bx[0] + 0.12, bx[1] + 1.05, bx[2] + 0.40], [bx[0], bx[1] + 0.10, bx[2] + 0.17]],
+                      [1.0, [bx[0] + 0.10, bx[1] + 1.00, bx[2] + 0.38], [bx[0], bx[1] + 0.10, bx[2] + 0.17]]]
+        v = sp["lighting"]["vision"]
+        area_light("rf_front", c, (W[0, 3] + bx[0], bx[1] + 0.7, bx[2] + 0.7), look_at_euler((W[0, 3] + bx[0], bx[1] + 0.7, bx[2] + 0.7),
+                   (W[0, 3] + bx[0], bx[1], bx[2])), 0.4, v["work_light_w"] * 0.6, color=tuple(v["color_rgb"]), size_y=0.2)
         st = an.st
         lbl = f"6.{st.index:03d}  RF test: 5G  (shield box)"
     hall_context(c, st.x0 - 10, st.x1 + 10, skip={st.id})

@@ -101,13 +101,17 @@ def build(seg, profile, threads=None):
                 x = x_end - v * (te - tt)
                 if x < ob.x0 - 0.5:
                     continue
-                if x > x_end:
-                    # off the end of the line onto the waiting AGV cart (drops out of the line)
-                    x = x_end + min(0.4, (tt - te) * v)
+                if x > x_end + 1.5:
+                    continue                 # collected by the take-away AGV, out of shot
+                # beyond x_end the box rides the take-away belt at the same speed
                 M_ = np.eye(4)
                 M_[:3, 3] = (x, 0, sp["line"]["conveyor_height_m"])
                 mats[i] = M_
             B.bake_world(b, frames, mats)
+        v = sp["lighting"]["vision"]
+        # continuous overhead strip light along the outfeed (boxes stay lit as they travel)
+        area_light("outstrip", c, (st.x1 - 4.0, 0.0, 1.75), (0, 0, 0), 9.0, v["work_light_w"] * 5, color=tuple(v["color_rgb"]),
+                   size_y=0.15, spread=math.radians(100))
         for nn, tt in L.exits_between(times[0], times[-1]):
             events.append({"t": tt, "type": "phone_exit", "station": "outfeed", "serial": nn})
         lbl = "7.105  Line exit: one phone every 6 s"

@@ -202,6 +202,8 @@ def atlas_material(name, path, pages, strength, axis="y", glass=True, emissive=T
         L.new(mul.outputs[0], bs.inputs["Emission Strength"])
     else:
         L.new(tex.outputs["Color"], bs.inputs["Base Color"])
+    from build.materials import no_light_sampling
+    no_light_sampling(m)
     return m
 
 

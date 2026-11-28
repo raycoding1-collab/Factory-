@@ -31,6 +31,10 @@ def build(seg, profile, threads=None):
             continue
         linemod.build_station_generic(st, lod, "far", label=False)
     linemod.neighbour_lines(lod, c, n_side=5, skip_index=99)
+    # distant machine windows read a little brighter in the establishing wide (depth cue)
+    for o in lod.objects:
+        if "_glow" in o.name:
+            emit(o, S()["build"]["cell"]["far_window_glow"] * 5)
     # stack lights: the hero line's amber lights blink on a few stations (material call / changeover)
     r = rng("stack")
     for o in lod.objects:

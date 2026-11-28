@@ -10,6 +10,7 @@ import bpy
 from build.common import S
 
 _cache = {}
+NO_SAMPLE = {"stack_green", "stack_amber", "stack_red", "stack_blue", "led_green", "led_amber", "agv_strip", "exit_sign", "screen"}
 
 
 def M(name):
@@ -27,7 +28,18 @@ def M(name):
         m = _emissive(name, sp["emissive"][name])
     else:
         raise KeyError(f"unknown material {name}")
+    if name in NO_SAMPLE:
+        no_light_sampling(m)
     _cache[name] = m
+    return m
+
+
+def no_light_sampling(m):
+    """Emissive surface that is visible but not sampled as a light (saves light-tree work)."""
+    try:
+        m.cycles.emission_sampling = "NONE"
+    except Exception:
+        pass
     return m
 
 

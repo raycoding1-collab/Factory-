@@ -97,14 +97,14 @@ def encode_args(profile):
 def preview(profile, tags):
     tl, _ = timeline(frame_profile(profile))
     p = S()["render"]["profiles"][profile]
-    W, H = p["resolution"]
+    W, H = p.get("edit_resolution", p["resolution"])
     out = os.path.join(ROOT, "out", profile)
     os.makedirs(out, exist_ok=True)
     tmp = os.path.join(ROOT, "cache", "edit")
     for seg in tl:
         if seg["tag"] not in tags:
             continue
-        vf = ",".join(hud_filters(seg, W, H, tmp)) or "null"
+        vf = ",".join([f"scale={W}:{H}:flags=lanczos"] + hud_filters(seg, W, H, tmp))
         mp4 = os.path.join(out, f"{seg['tag']}.mp4")
         subprocess.run(["ffmpeg", "-y", "-loglevel", "error"] + seg_input(seg, profile) + ["-vf", vf] + encode_args(profile) + [mp4],
                        check=True)
@@ -115,7 +115,7 @@ def film(profile, audio=True):
     tl, total = timeline(frame_profile(profile))
     sp = S()
     p = sp["render"]["profiles"][profile]
-    W, H = p["resolution"]
+    W, H = p.get("edit_resolution", p["resolution"])
     fps = p["fps"]
     tmp = os.path.join(ROOT, "cache", "edit")
     os.makedirs(tmp, exist_ok=True)

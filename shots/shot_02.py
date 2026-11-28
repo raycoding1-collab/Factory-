@@ -25,9 +25,9 @@ def build(seg, profile, threads=None):
     t_pcb = sp["pcb"]["thickness_mm"] / 1000
     c = coll("SHOT")
     events = []
-    if seg["name"] in ("a", "b"):
+    if seg["name"] == "a":
         an = PrinterAnim("print_t", ["spi_b", "print_t", "spi_t"])
-        t_ev = an.t_stroke if seg["name"] == "a" else an.t_sep
+        t_ev = an.t_stroke
         t0 = an.cycle_t0(nref) + t_ev + seg["t_offset"]
         frames, times = frame_times(t0, n, fps, slowmo)
         h = build_printer(an.st, c, "hero" if profile != "draft" else "medium")
@@ -75,8 +75,8 @@ def build(seg, profile, threads=None):
         if seg["name"] == "b":
             # under-stencil inspection light (low, at board level) lights the separation gap
             v = sp["lighting"]["vision"]
-            area_light("under_stencil", c, (an.st.xc - 0.05, -0.09, zc + 0.004), (math.pi / 2 - 0.05, 0, -0.4), 0.05,
-                       v["work_light_w"] * 0.05, color=tuple(v["color_rgb"]), size_y=0.006)
+            area_light("under_stencil", c, (an.st.xc - 0.05, -0.16, zc + 0.004), (math.pi / 2 - 0.05, 0, -0.3), 0.05,
+                       v["work_light_w"] * 0.002, color=tuple(v["color_rgb"]), size_y=0.006)
         x0, x1 = an.st.x0, an.st.x1
     else:
         an = SpiAnim("spi_t", ["print_t", "spi_t", "place_t01"])

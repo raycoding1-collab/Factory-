@@ -65,7 +65,11 @@ def build(seg, profile, threads=None):
         eye = pw + np.array([-0.06, 0.05, 0.12])
         spot_light("macro_fill", c, tuple(eye), look_at_euler(eye, pw), v["macro_fill_w"], math.radians(35), 0.4, 0.004,
                    color=tuple(v["color_rgb"]))
-    camera_rig(seg, frames, c, W)
+    if seg.get("rig") == "needle":
+        # motion-control rig on the dispenser's Z carriage: the camera rides with the needle
+        camera_rig(seg, frames, c, np.eye(4), parent=out["handles"]["zcar"])
+    else:
+        camera_rig(seg, frames, c, W)
     lbl = f"{st.stage}.{st.index:03d}  {st.name}"
     info = {"events": out["events"], "t0": t0, "station": sid, "label": lbl}
     if "q" in out:
