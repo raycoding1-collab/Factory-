@@ -129,9 +129,12 @@ phone:
     flash_mm: 4.0
   internal_layout_mm:                # A: industry-typical stack (portrait, y from top)
     mainboard: [64.0, 50.0]
-    battery: [78.0, 64.0, 4.6]
+    battery: [74.0, 64.0, 4.6]
     subboard: [64.0, 16.0]
-    gap: 4.0
+    gap: 1.5
+    camera_cutout: [32.0, 36.0]      # A: mainboard L-shape (camera modules sit here)
+    board_standoff: 0.6              # A: board bottom above midplate
+    battery_capacity_mah: 4800       # A (label text only)
   screws:
     count: 8                         # A
     thread_mm: 1.4                   # A: M1.4
@@ -181,6 +184,41 @@ pcb:
   paste_area_ratio: 0.9              # A
   placement_tolerance_mm: 0.025      # = machine accuracy 25 um @ 3 sigma
   rotation_jitter_deg: 0.5
+  pad_extension: [1.35, 1.25]        # A: pad footprint / component footprint (L, W) for chips
+  paste_shrink: 0.9                  # A: aperture / pad
+  paste_height_jitter: 0.08          # A: +-8 % brick height
+  grid_mm: 0.05                      # A: occupancy grid for passive packing
+  cluster_sigma_mm: 4.0              # A: passives cluster around ICs
+  keepout_mm: 0.12                   # A: min spacing between parts
+  # A: IC table [name, w, l, h, x, y] mm, relative to the board centre (top side)
+  ics_main_top:
+    - [soc,      12.0, 12.0, 1.00,  10.0,   6.0]
+    - [ufs,      11.5, 13.0, 0.80,  10.0, -10.5]
+    - [pmic,      6.0,  6.0, 0.60,  -5.0, -12.0]
+    - [rf_trx,    5.0,  5.0, 0.60, -21.0, -16.0]
+    - [pa_mod,    6.5,  4.5, 0.70, -27.0,  -6.0]
+    - [wifi,      5.0,  4.5, 0.60, -12.0, -18.0]
+    - [audio,     3.5,  3.5, 0.55,  24.0, -18.0]
+    - [nfc,       3.0,  3.0, 0.55,  27.5,  14.0]
+    - [charger,   4.0,  4.0, 0.55,   2.0, -19.5]
+  ics_main_bottom:
+    - [pmic2,     5.0,  5.0, 0.55,   6.0,   8.0]
+    - [rf_fe,     6.0,  4.0, 0.60, -20.0, -12.0]
+    - [sensor_hub, 3.0, 3.0, 0.50,  22.0, -10.0]
+  ics_sub_top:
+    - [usb_mux,   3.0,  3.0, 0.50,   8.0,   0.0]
+    - [codec,     3.5,  3.5, 0.55, -14.0,   1.0]
+  # A: shield cans [name, w, l, x, y] mm (top side of the mainboard)
+  cans_main_top:
+    - [can_ap,   14.5, 30.0,  10.0,  -2.2]
+    - [can_rf,   20.0, 22.0, -18.0, -11.5]
+  # A: BTB receptacles [name, x, y, rot_deg] mm (top side of the mainboard)
+  btb_main_top:
+    - [btb_display, -24.0, -21.5, 0]
+    - [btb_battery,  14.0, -21.8, 0]
+    - [btb_subflex,  27.0,   2.0, 90]
+  # A: component split between the boards and placement modules
+  share_mainboard: 0.82
 
 # -----------------------------------------------------------------------------
 # 5. Machines (generic, unbranded; dimensions are class figures)
@@ -638,3 +676,117 @@ layout:
     - {id: label_chk,    stage: 7, kind: vision,     name: "Label verification",     process_s: 2.0, test: true}
     - {id: out_buffer,   stage: 7, kind: buffer,     name: "Outfeed accumulation",   L: 2.0, D: 1.0, H: 1.2, weight: 2}
     - {id: outfeed,      stage: 7, kind: outfeed,    name: "Outfeed (line exit)",    L: 1.6, D: 1.0, H: 1.2}
+
+# -----------------------------------------------------------------------------
+# 11. Materials (PBR). layers: procedural imperfection layers (see build/materials.py)
+# var = per-instance variation fraction (colour value / roughness), "a few percent".
+# -----------------------------------------------------------------------------
+materials:
+  alu_brushed:      {base: [0.80, 0.80, 0.81], metallic: 1.0, roughness: 0.30, aniso: 0.65, layers: [brushed, scratches], var: 0.03}
+  alu_anodized:     {base: [0.62, 0.63, 0.65], metallic: 1.0, roughness: 0.36, aniso: 0.45, layers: [brushed, scratches], var: 0.03}
+  alu_frame_phone:  {base: [0.55, 0.57, 0.60], metallic: 1.0, roughness: 0.28, aniso: 0.5, layers: [brushed, scratches], var: 0.02}
+  alu_extrusion:    {base: [0.78, 0.79, 0.80], metallic: 1.0, roughness: 0.38, aniso: 0.5, layers: [brushed, wear], var: 0.03}
+  black_anodized:   {base: [0.025, 0.025, 0.028], metallic: 0.0, roughness: 0.42, coat: 0.15, layers: [scratches, wear], var: 0.04}
+  steel_stainless:  {base: [0.66, 0.66, 0.65], metallic: 1.0, roughness: 0.22, aniso: 0.3, layers: [scratches], var: 0.03}
+  steel_plate:      {base: [0.70, 0.70, 0.69], metallic: 1.0, roughness: 0.18, layers: [scratches], var: 0.03}
+  powder_white:     {base: [0.80, 0.81, 0.80], metallic: 0.0, roughness: 0.48, layers: [orange_peel, wear], var: 0.02}
+  powder_grey:      {base: [0.30, 0.31, 0.32], metallic: 0.0, roughness: 0.50, layers: [orange_peel, wear], var: 0.02}
+  powder_dark:      {base: [0.06, 0.065, 0.07], metallic: 0.0, roughness: 0.50, layers: [orange_peel, wear], var: 0.02}
+  powder_safety:    {base: [0.80, 0.52, 0.02], metallic: 0.0, roughness: 0.45, layers: [orange_peel], var: 0.02}
+  polycarbonate:    {base: [0.96, 0.98, 1.0], metallic: 0.0, roughness: 0.03, ior: 1.585, transmission: 1.0, layers: [smudge], var: 0.0}
+  esd_curtain:      {base: [0.85, 0.80, 0.45], metallic: 0.0, roughness: 0.15, ior: 1.5, transmission: 0.9, alpha: 0.6, layers: [], var: 0.0}
+  glass_cover:      {base: [1.0, 1.0, 1.0], metallic: 0.0, roughness: 0.005, ior: 1.52, transmission: 1.0, dispersion: 0.025, layers: [], var: 0.0}
+  glass_back:       {base: [0.035, 0.05, 0.065], metallic: 0.0, roughness: 0.04, coat: 1.0, coat_roughness: 0.01, ior: 1.52, layers: [], var: 0.01}
+  lens_glass:       {base: [0.01, 0.012, 0.02], metallic: 0.0, roughness: 0.01, coat: 1.0, coat_roughness: 0.0, ior: 1.6, thin_film: 300, layers: [], var: 0.0}
+  oled_off:         {base: [0.004, 0.004, 0.005], metallic: 0.0, roughness: 0.05, coat: 1.0, coat_roughness: 0.01, layers: [], var: 0.0}
+  soldermask:       {base: [0.010, 0.085, 0.040], metallic: 0.0, roughness: 0.35, coat: 1.0, coat_roughness: 0.06, ior: 1.5, layers: [], var: 0.03}
+  enig:             {base: [1.0, 0.77, 0.42], metallic: 1.0, roughness: 0.25, layers: [], var: 0.03}
+  solder:           {base: [0.90, 0.90, 0.88], metallic: 1.0, roughness: 0.12, layers: [lumpy], var: 0.03}
+  solder_paste:     {base: [0.45, 0.46, 0.46], metallic: 0.6, roughness: 0.72, layers: [grainy], var: 0.05}
+  copper:           {base: [0.95, 0.64, 0.54], metallic: 1.0, roughness: 0.25, layers: [], var: 0.03}
+  chip_body:        {base: [0.08, 0.075, 0.07], metallic: 0.0, roughness: 0.55, layers: [], var: 0.05}
+  chip_cap:         {base: [0.42, 0.33, 0.22], metallic: 0.0, roughness: 0.55, layers: [], var: 0.06}
+  chip_res:         {base: [0.03, 0.03, 0.03], metallic: 0.0, roughness: 0.6, layers: [], var: 0.05}
+  chip_terminal:    {base: [0.85, 0.85, 0.83], metallic: 1.0, roughness: 0.2, layers: [], var: 0.03}
+  ic_mold:          {base: [0.025, 0.025, 0.025], metallic: 0.0, roughness: 0.45, layers: [], var: 0.03}
+  shield_can:       {base: [0.75, 0.75, 0.74], metallic: 1.0, roughness: 0.18, layers: [scratches], var: 0.03}
+  connector_plastic: {base: [0.92, 0.90, 0.82], metallic: 0.0, roughness: 0.45, layers: [], var: 0.03}
+  fpc:              {base: [0.85, 0.42, 0.06], metallic: 0.0, roughness: 0.3, coat: 0.6, coat_roughness: 0.1, transmission: 0.0, layers: [], var: 0.03}
+  battery_wrap:     {base: [0.07, 0.07, 0.08], metallic: 0.0, roughness: 0.3, coat: 0.4, layers: [], var: 0.02}
+  pull_tab:         {base: [0.85, 0.15, 0.10], metallic: 0.0, roughness: 0.35, layers: [], var: 0.02}
+  foam:             {base: [0.03, 0.03, 0.03], metallic: 0.0, roughness: 0.9, layers: [grainy], var: 0.03}
+  graphite_sheet:   {base: [0.12, 0.12, 0.12], metallic: 0.4, roughness: 0.4, layers: [], var: 0.02}
+  adhesive:         {base: [0.92, 0.92, 0.90], metallic: 0.0, roughness: 0.15, ior: 1.48, transmission: 0.4, layers: [], var: 0.0}
+  silicone_cup:     {base: [0.12, 0.30, 0.55], metallic: 0.0, roughness: 0.55, subsurface: 0.2, layers: [], var: 0.03}
+  rubber_black:     {base: [0.02, 0.02, 0.02], metallic: 0.0, roughness: 0.75, layers: [], var: 0.02}
+  belt_black:       {base: [0.018, 0.018, 0.02], metallic: 0.0, roughness: 0.65, layers: [grainy], var: 0.02}
+  pom_white:        {base: [0.86, 0.86, 0.84], metallic: 0.0, roughness: 0.45, subsurface: 0.05, layers: [wear], var: 0.02}
+  pom_black:        {base: [0.03, 0.03, 0.03], metallic: 0.0, roughness: 0.5, layers: [wear], var: 0.02}
+  esd_floor:        {base: [0.42, 0.44, 0.45], metallic: 0.0, roughness: 0.32, coat: 0.3, coat_roughness: 0.15, layers: [speckle, floor_wear], var: 0.0}
+  paint_lane:       {base: [0.85, 0.85, 0.82], metallic: 0.0, roughness: 0.4, layers: [floor_wear], var: 0.0}
+  paint_safety:     {base: [0.85, 0.62, 0.05], metallic: 0.0, roughness: 0.4, layers: [floor_wear], var: 0.0}
+  ceiling_white:    {base: [0.82, 0.82, 0.81], metallic: 0.0, roughness: 0.6, layers: [], var: 0.0}
+  hepa_grille:      {base: [0.78, 0.79, 0.80], metallic: 0.5, roughness: 0.4, layers: [], var: 0.0}
+  cardboard:        {base: [0.55, 0.40, 0.25], metallic: 0.0, roughness: 0.85, layers: [grainy], var: 0.04}
+  box_white:        {base: [0.88, 0.88, 0.87], metallic: 0.0, roughness: 0.5, layers: [], var: 0.01}
+  label_white:      {base: [0.90, 0.90, 0.88], metallic: 0.0, roughness: 0.35, layers: [], var: 0.01}
+  screw_steel:      {base: [0.35, 0.35, 0.36], metallic: 1.0, roughness: 0.3, layers: [], var: 0.04}
+  ceramic_lens_ring: {base: [0.05, 0.05, 0.055], metallic: 0.6, roughness: 0.25, layers: [], var: 0.02}
+  cable_grey:       {base: [0.18, 0.19, 0.20], metallic: 0.0, roughness: 0.5, layers: [], var: 0.03}
+  hose_blue:        {base: [0.08, 0.22, 0.55], metallic: 0.0, roughness: 0.35, subsurface: 0.1, layers: [], var: 0.03}
+  drag_chain:       {base: [0.03, 0.03, 0.03], metallic: 0.0, roughness: 0.45, layers: [wear], var: 0.02}
+  chart_matte:      {base: [0.8, 0.8, 0.8], metallic: 0.0, roughness: 0.9, layers: [], var: 0.0}
+  lead_glass:       {base: [0.9, 0.95, 0.85], metallic: 0.0, roughness: 0.02, ior: 1.7, transmission: 1.0, layers: [smudge], var: 0.0}
+  rf_absorber:      {base: [0.025, 0.03, 0.035], metallic: 0.0, roughness: 0.95, layers: [], var: 0.02}
+  graybox:          {base: [0.5, 0.5, 0.5], metallic: 0.0, roughness: 0.6, layers: [], var: 0.0}
+emissive:
+  vision_white:  {color: [0.86, 0.95, 1.0], strength: 120.0}
+  vision_red:    {color: [1.0, 0.08, 0.04], strength: 60.0}
+  vision_blue:   {color: [0.15, 0.35, 1.0], strength: 60.0}
+  screen:        {color: [0.75, 0.85, 1.0], strength: 3.2}
+  stack_green:   {color: [0.10, 1.0, 0.25], strength: 14.0}
+  stack_amber:   {color: [1.0, 0.55, 0.05], strength: 14.0}
+  stack_red:     {color: [1.0, 0.04, 0.02], strength: 14.0}
+  stack_blue:    {color: [0.10, 0.30, 1.0], strength: 14.0}
+  led_green:     {color: [0.15, 1.0, 0.3], strength: 8.0}
+  led_amber:     {color: [1.0, 0.5, 0.05], strength: 8.0}
+  led_white:     {color: [0.9, 0.95, 1.0], strength: 10.0}
+  reflow_glow:   {color: [1.0, 0.38, 0.12], strength: 6.0}
+  laser_line:    {color: [1.0, 0.05, 0.03], strength: 300.0}
+  spi_fringe:    {color: [0.55, 0.70, 1.0], strength: 40.0}
+  ffu_panel:     {color: [1.0, 0.99, 0.97], strength: 22.0}
+  agv_strip:     {color: [0.2, 0.7, 1.0], strength: 10.0}
+  exit_sign:     {color: [0.1, 1.0, 0.3], strength: 4.0}
+
+# -----------------------------------------------------------------------------
+# 12. Build detail constants (geometry proportions of generic designs, A)
+# -----------------------------------------------------------------------------
+build:
+  cell:
+    post_pitch_m: 0.8                # A: intermediate extrusion posts
+    window_inset_m: 0.03
+    tunnel_opening_m: [0.30, 0.14]   # A: conveyor pass-through width x height
+    hmi_size_m: [0.36, 0.23]         # A: 15.6" touchscreen
+    hmi_height_m: 1.45               # A
+    estop_d_m: 0.04
+    foot_h_m: 0.06
+    stack_seg_m: [0.05, 0.055]       # diameter, height per segment
+    led_strip_strength: 6.0          # A
+  stage_colors:                      # graybox colour code per stage
+    1: [0.20, 0.45, 0.80]
+    2: [0.25, 0.65, 0.55]
+    3: [0.55, 0.55, 0.30]
+    4: [0.80, 0.45, 0.20]
+    5: [0.65, 0.30, 0.60]
+    6: [0.35, 0.35, 0.75]
+    7: [0.45, 0.45, 0.45]
+  scara_geom:
+    dz2_m: 0.045                     # arm2 above arm1
+    arm_t_m: 0.05                    # link thickness
+    arm_w_m: [0.09, 0.075]           # link widths (arm1, arm2)
+    shaft_r_m: 0.008
+    flange_below_arm2_m: 0.06
+  six_geom:
+    base_h_m: 0.10
+    link_r_m: [0.07, 0.055, 0.05, 0.045, 0.04, 0.032]
+    roll_joint_frac: 0.30

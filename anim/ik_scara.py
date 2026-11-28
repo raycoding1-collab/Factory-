@@ -17,13 +17,15 @@ class ScaraModel:
     n = 4
 
     def __init__(self, spec=None):
-        r = (spec or S())["robots"]["scara"]
+        sp = spec or S()
+        r = sp["robots"]["scara"]
+        g = sp["build"]["scara_geom"]
         self.a1, self.a2 = r["a1_m"], r["a2_m"]
         bx, by, bh = r["base_m"]
         self.base_size = (bx, by, bh)
         self.h1 = bh                       # J1 arm plane height above mount
-        self.dz2 = 0.045                   # arm2 sits above arm1 (geometry constant, see build)
-        self.flange_z0 = self.h1 + self.dz2 - 0.06   # flange height at q3 = 0 (top of stroke)
+        self.dz2 = g["dz2_m"]                          # arm2 sits above arm1
+        self.flange_z0 = self.h1 + self.dz2 - g["flange_below_arm2_m"]   # flange z at q3 = 0
         L = r["joint_limits"]
         self.lim = np.array([
             np.radians(L["j1_deg"]), np.radians(L["j2_deg"]), L["j3_m"], np.radians(L["j4_deg"])])

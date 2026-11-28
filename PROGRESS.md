@@ -27,13 +27,25 @@ limit (the user flagged it); `render/parallel.py` still supports `--worker k/W` 
 
 ## Milestones
 
-- [ ] M1 Graybox (full 310 m line + scale frame)
+- [x] M1 Graybox (full 310 m line + scale frame) -- review/m1/
 - [ ] M2 Robots and takt (motion, plots, collision report, draft cycle videos)
 - [ ] M3 Lookdev (hero assembly cell, 4 review stills)
 - [ ] M4 All shots in review quality + edit + sound
 - [ ] M5 Final render, encode, publish
 
 ## Log
+
+- M1 done. 105 stations placed by `anim/takt.py` over exactly 310.0 m (6 bottom + 13 top placement
+  modules from the line balance, two 40-slot board testers, 6 leak fixtures, 2,520-phone aging chamber,
+  49 test stations). Stills: `review/m1/m1_aerial.png` (11 lines, stage colours: blue SMT, teal board
+  test, olive reinforcement, orange assembly, purple checks + final test, grey aging/packaging),
+  `m1_plan_310m.png`, `m1_down_the_line.png`, `m1_scale_frame.png` (1 m rod + floor ruler next to a
+  real-size cell and SCARA; orthographic top view with 151.1 / 71.8 mm rulers; orthographic side view
+  with the 8.06 mm thickness on a 0.5 mm gauge). Tests: 28 pass (S-curves, IK, rig FK = Python FK
+  to 1e-6 m, cycle times 0.330 / 0.420 s, takt exits, line balance, phone 151.1 x 71.8 x 8.06 mm).
+  Self-review: overview cameras first rendered grey (above the 6 m ceiling) -> cutaway option;
+  macro ruler was in perspective -> orthographic views; side view blocked by a guide rail -> near clip.
+  Noted for M3: phone-frame scratch layer reads as veins at macro scale (too coarse).
 
 - 2026-11-28 16:50 UTC: environment detected, Blender 5.2.5 installed, spec v1 written.
   Usage-limit resume scheduled for 21:15 UTC.
