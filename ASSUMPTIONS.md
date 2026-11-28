@@ -122,6 +122,15 @@ from the researched brief; this file explains each one. Grouped by spec section.
 | Slow-motion factors 8× (placement), 4× (solder wetting, BTB) | 8× would show only 0.19 s of wetting / BTB press in the allotted screen time; 4× shows the whole event. Labelled on screen. |
 | Hero assembly shown as a sequence of adjacent stations, each with its own phone | Real lines split these steps into one station per takt; the shot cuts between them. |
 
+## 8b. Render budget (decided under the session's time limit)
+
+| Value | Reason |
+|---|---|
+| Render 960x540, 2 spp + OIDN HIGH, 30 fps for every cut, light paths 6/2/3/4/4 | The user asked to finish inside one 5-hour usage window on a 4-core CPU (no GPU). Measured 90 s/frame at 1080p/8 spp; the full-quality plan (1440x810, 4 spp, 60 fps macros) projected 11.8 h. These settings fit ~3 h. |
+| Final file 3840x2160 @ 60 fps, Lanczos-upscaled and frame-doubled from the 960x540 @ 30 fps render | Keeps the requested deliverable format; the effective detail is that of the render resolution (stated in PROGRESS.md and the hand-off). |
+| Shots trimmed: 1 (5 -> 4 s), 3a (2.5 -> 2 s), 3b (3.5 -> 3 s), 5 (4 -> 3.5 s), 9 (4 -> 3.5 s); cut 2b dropped | Brief's trade-off 3; total 43.5 s + 3 s end card. |
+| Final MP4 two-pass size-targeted to < 100 MB and committed under `release/` | Git LFS (lfs.github.com) is blocked by the network policy and no available tool can create a GitHub Release; GitHub rejects files > 100 MB. |
+
 ## 9. Audio
 
 | Value | Reason |

@@ -90,6 +90,12 @@ def place(buf, x, t, pan=0.0, gain=1.0):
 def pan_for(e, seg_info):
     cam = seg_info.get("cam_mid")
     p = e.get("pos")
+    if p is None:
+        from anim.takt import build_line
+        L = build_line()
+        sid = e.get("station") or seg_info.get("station")
+        if sid in L.by_id:
+            p = [L[sid].xc, 0.0, 0.95]
     if not cam or p is None:
         return 0.0
     C = np.array(cam["matrix"])
@@ -167,6 +173,19 @@ def build_mix(profile):
             pitch = au["slowmo_pitch_factor"] if s["slowmo"] > 1 else 1.0
             ch = Y.chatter(ts, s["dur"], seed=s["shot"], pitch=pitch) * 0.35
             place(buf, ch, s["start"], 0.0)
+    # sustained process sounds for cuts where a continuous process runs through the whole cut
+    LOOPS = {"adhesive": lambda d: Y.hiss(d, 800, 5000, 0.05, 0.08, seed=21) * 0.22,
+             "reflow_t": lambda d: Y.lowpass(Y.pink(int(d * SR), 22), 700) * 0.35,
+             "aging": lambda d: Y.hvac(d, (100, 200, 300), seed=23) * 0.25,
+             "spi_t": lambda d: Y.hiss(d, 3000, 9000, 0.1, 0.1, seed=24) * 0.10,
+             "aoi_t": lambda d: Y.hiss(d, 2000, 6000, 0.1, 0.1, seed=25) * 0.06}
+    for s in tl:
+        sid = s["info"].get("station")
+        if sid in LOOPS:
+            x = LOOPS[sid](s["dur"])
+            if s["slowmo"] > 1:
+                x = Y.lowpass(x, 1500) * 0.8
+            place(buf, x, s["start"], pan_for({"station": sid}, s["info"]), 1.0)
     placed = []
     for k, e in enumerate(ev):
         fn = SOUND.get(e["type"])

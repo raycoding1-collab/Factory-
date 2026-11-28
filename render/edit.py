@@ -111,7 +111,7 @@ def preview(profile, tags):
         print("preview", mp4)
 
 
-def film(profile, audio=True):
+def film(profile, audio=True, target_mb=None):
     tl, total = timeline(frame_profile(profile))
     sp = S()
     p = sp["render"]["profiles"][profile]
@@ -142,9 +142,25 @@ def film(profile, audio=True):
     out = os.path.join(ROOT, "out", profile)
     os.makedirs(out, exist_ok=True)
     mp4 = os.path.join(out, f"dark_factory_{profile}.mp4")
-    args += encode_args(profile) + ["-r", str(fps), mp4]
-    subprocess.run(args, check=True)
-    print("film", mp4)
+    if target_mb:
+        # size-targeted two-pass H.264 (GitHub's 100 MB file limit; LFS/Releases unavailable here)
+        dur = total + sp["film"]["end_card_s"]
+        abr = sp["render"]["encode"]["audio_bitrate_k"]
+        vk = int(target_mb * 8000 / dur - abr)
+        e = sp["render"]["encode"]
+        base = ["-c:v", e["codec"], "-preset", e["preset"], "-b:v", f"{vk}k", "-maxrate", f"{int(vk * 1.5)}k", "-bufsize", f"{vk * 2}k",
+                "-pix_fmt", e["pix_fmt"], "-r", str(fps)]
+        logp = os.path.join(tmp, "x264pass")
+        p1 = [a for a in args if a not in ()]
+        # pass 1: video only
+        cut = p1.index("-filter_complex_script")
+        p1v = p1[:cut + 4]
+        subprocess.run(p1v + base + ["-pass", "1", "-passlogfile", logp, "-an", "-f", "null", "/dev/null"], check=True)
+        subprocess.run(args + base + ["-pass", "2", "-passlogfile", logp, "-movflags", "+faststart", mp4], check=True)
+    else:
+        args += encode_args(profile) + ["-r", str(fps), mp4]
+        subprocess.run(args, check=True)
+    print("film", mp4, f"{os.path.getsize(mp4) / 1e6:.1f} MB")
     return mp4
 
 
@@ -155,8 +171,9 @@ if __name__ == "__main__":
     ap.add_argument("--preview", action="store_true")
     ap.add_argument("--film", action="store_true")
     ap.add_argument("--no-audio", action="store_true")
+    ap.add_argument("--target-mb", type=float, default=0)
     a = ap.parse_args()
     if a.preview:
         preview(a.profile, set(a.segments.split(",")))
     if a.film:
-        film(a.profile, audio=not a.no_audio)
+        film(a.profile, audio=not a.no_audio, target_mb=a.target_mb or None)

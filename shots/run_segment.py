@@ -28,6 +28,12 @@ def main(argv):
     sc = bpy.context.scene
     info.update(shot=a.shot, seg=a.seg, profile=a.profile, fps=seg_fps(seg, a.profile), frames=seg_frames(seg, a.profile),
                 slowmo=seg.get("slowmo", 1), dur=seg["dur"])
+    # camera at mid-segment (for panning sounds by screen position)
+    mid = (sc.frame_start + sc.frame_end) // 2
+    sc.frame_set(mid)
+    cam = sc.camera
+    info["cam_mid"] = {"matrix": [list(r) for r in cam.matrix_world], "lens": cam.data.lens}
+    sc.frame_set(sc.frame_start)
     os.makedirs(a.out, exist_ok=True)
     tag = f"s{a.shot:02d}{a.seg}_{a.profile}"
     ev = info.pop("events", [])
