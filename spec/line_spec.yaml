@@ -924,8 +924,8 @@ shots:
   - id: 2
     title: "Paste printing"
     segments:
-      - {name: a, dur: 2.4, slowmo: 1, anchor: print_t, event: squeegee_start, t_offset: -0.25, lens: 24, fstop: 16.0,
-         cam: [[0.0, [0.13, -0.03, 0.918], [0.0, 0.0, 0.909]], [1.0, [0.125, 0.01, 0.916], [0.0, 0.02, 0.909]]]}
+      - {name: a, dur: 2.4, slowmo: 1, anchor: print_t, event: squeegee_start, t_offset: -0.25, lens: 35, fstop: 11.0,
+         cam: [[0.0, [0.30, -0.35, 1.20], [0.0, 0.0, 0.92]], [1.0, [0.26, -0.31, 1.16], [0.0, 0.0, 0.915]]]}
       - {name: c, dur: 1.6, slowmo: 1, anchor: spi_t, event: scan_start, t_offset: 0.05, lens: 100, fstop: 11.0,
          cam: [[0.0, [0.030, -0.085, 0.975], [0.004, 0.012, 0.9015]], [1.0, [0.026, -0.080, 0.972], [0.004, 0.016, 0.9015]]]}
   - id: 3

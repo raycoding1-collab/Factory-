@@ -16,3 +16,9 @@ s10b w
 s04a w
 s09a w
 s01a w
+s06b m
+s06d m
+s02a w
+s04b m
+s03b m
+s03a m
