@@ -51,6 +51,8 @@ jobs:
           path: |
             cache/blend/*_${{ inputs.profile }}.blend
             out/segments/*_${{ inputs.profile }}.json
+            cache/screens
+            cache/stencil_mask.png
           retention-days: 7
           compression-level: 1
 
