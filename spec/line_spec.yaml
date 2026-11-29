@@ -977,8 +977,8 @@ shots:
     segments:
       - {name: a, dur: 1.5, slowmo: 1, anchor: leak, event: lid_close, t_offset: -0.6, lens: 35, fstop: 5.6,
          cam: [[0.0, [0.60, 0.75, 1.35], [0.0, 0.0, 1.0]], [1.0, [0.55, 0.73, 1.33], [0.0, 0.0, 1.0]]]}
-      - {name: b, dur: 1.5, slowmo: 1, anchor: cosmetic, event: capture, t_offset: 0.0, lens: 20, fstop: 11.0, ev: 0.5,
-         cam: [[0.0, [0.11, -0.05, 1.10], [0.0, 0.0, 1.06]], [1.0, [0.10, 0.0, 1.105], [0.0, 0.0, 1.06]]]}
+      - {name: b, dur: 1.5, slowmo: 1, anchor: cosmetic, event: capture, t_offset: -0.55, lens: 35, fstop: 8.0, ev: 0.5,
+         cam: [[0.0, [0.60, -0.60, 1.24], [0.0, 0.0, 1.10]], [1.0, [0.56, -0.58, 1.22], [0.0, 0.0, 1.10]]]}   # v2: phone rises into the dome, then strobes
   - id: 8
     title: "Final test"
     segments:
