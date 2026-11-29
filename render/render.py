@@ -40,6 +40,9 @@ def main(argv):
         pr = S()["render"]["profiles"][a.profile]
         apply_tuning(sc, pr)
         sc.render.resolution_x, sc.render.resolution_y = pr["resolution"]
+        if "REFLECT" not in bpy.data.collections:
+            from shots.common import reflection_cards
+            reflection_cards(sc)
     if a.samples:
         sc.cycles.samples = a.samples
     if a.res:

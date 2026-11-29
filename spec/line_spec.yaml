@@ -462,7 +462,7 @@ motion:
 # -----------------------------------------------------------------------------
 lighting:
   reflection_cards:                  # A: glossy-only strip lights around the focus point (product-film practice)
-    radiance: 4.0                    # W/m^2/sr-equivalent; LED strips are 2.5
+    radiance: 6.0                    # W/m^2/sr-equivalent; LED strips are 2.5 (tested 4 and 10 on the hero cell)
     min_focus_m: 0.15
     cards:                           # offsets/sizes in focus distances: [right, up, toward camera]
       - {offset: [0.0, 0.9, -1.2], size: [2.0, 0.10]}    # long strip above-behind: top-edge highlights
