@@ -11,19 +11,10 @@ if ROOT not in sys.path:
 from anim.spec import S  # noqa: E402
 
 
-def apply_profile(sc, profile, threads=None, fps=None, overrides=None):
+def apply_tuning(sc, p):
+    """Sampling, denoising and light-path settings (also re-applied by render.py to saved .blends)."""
     sp = S()
-    p = dict(sp["render"]["profiles"][profile])
-    p.update(overrides or {})
-    r = sc.render
-    r.engine = "CYCLES"
-    r.resolution_x, r.resolution_y = p["resolution"]
-    r.resolution_percentage = 100
-    r.fps = int(fps or p["fps"])
-    r.fps_base = 1.0
     cy = sc.cycles
-    cy.device = "CPU"
-    cy.samples = int(p["samples"])
     cy.use_adaptive_sampling = True
     cy.adaptive_threshold = p["adaptive_threshold"]
     cy.adaptive_min_samples = 0
@@ -44,6 +35,25 @@ def apply_profile(sc, profile, threads=None, fps=None, overrides=None):
     cy.blur_glossy = lp["filter_glossy"]
     cy.caustics_reflective = lp["caustics"]
     cy.caustics_refractive = lp["caustics"]
+    cy.use_fast_gi = bool(lp.get("fast_gi", False))
+    cy.ao_bounces_render = int(lp.get("ao_bounces", 0))
+    cy.adaptive_min_samples = int(p.get("adaptive_min_samples", 0))
+
+
+def apply_profile(sc, profile, threads=None, fps=None, overrides=None):
+    sp = S()
+    p = dict(sp["render"]["profiles"][profile])
+    p.update(overrides or {})
+    r = sc.render
+    r.engine = "CYCLES"
+    r.resolution_x, r.resolution_y = p["resolution"]
+    r.resolution_percentage = 100
+    r.fps = int(fps or p["fps"])
+    r.fps_base = 1.0
+    cy = sc.cycles
+    cy.device = "CPU"
+    cy.samples = int(p["samples"])
+    apply_tuning(sc, p)
     cy.use_light_tree = True
     cy.seed = 0
     cy.use_animated_seed = True

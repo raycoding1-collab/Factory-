@@ -23,6 +23,7 @@ def main(argv):
     ap.add_argument("--samples", type=int, default=0)
     ap.add_argument("--step", type=int, default=1)
     ap.add_argument("--res", default="")
+    ap.add_argument("--profile", default="", help="re-apply this spec profile's resolution + tuning")
     ap.add_argument("--exec", default="", help="python run with `sc` bound (look-dev experiments)")
     a = ap.parse_args(argv)
     sc = bpy.context.scene
@@ -33,6 +34,12 @@ def main(argv):
     if a.threads:
         sc.render.threads_mode = "FIXED"
         sc.render.threads = a.threads
+    if a.profile:
+        from anim.spec import S
+        from render.settings import apply_tuning
+        pr = S()["render"]["profiles"][a.profile]
+        apply_tuning(sc, pr)
+        sc.render.resolution_x, sc.render.resolution_y = pr["resolution"]
     if a.samples:
         sc.cycles.samples = a.samples
     if a.res:
