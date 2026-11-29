@@ -555,8 +555,8 @@ render:
       fps_macro: 30
       wide_lens_mm: 50
       engine: CYCLES
-      samples: 16                    # 2.7x the v2 wide samples
-      samples_macro: 24              # 3x the v2 macro samples
+      samples: 12                    # 2x the v2 wide samples at 2.25x the pixels (16/24 measured ~4.5 h on 20 runners)
+      samples_macro: 16              # 2x the v2 macro samples
       adaptive_threshold: 0.03
       denoise: true
       denoise_quality: HIGH
