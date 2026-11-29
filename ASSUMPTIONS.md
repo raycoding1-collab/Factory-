@@ -131,6 +131,15 @@ from the researched brief; this file explains each one. Grouped by spec section.
 | Shots trimmed: 1 (5 -> 4 s), 3a (2.5 -> 2 s), 3b (3.5 -> 3 s), 5 (4 -> 3.5 s), 9 (4 -> 3.5 s); cut 2b dropped | Brief's trade-off 3; total 43.5 s + 3 s end card. |
 | Final MP4 two-pass size-targeted to < 100 MB and committed under `release/` | Git LFS (lfs.github.com) is blocked by the network policy and no available tool can create a GitHub Release; GitHub rejects files > 100 MB. |
 
+### 8c. v2 quality pass (user asked for a 9-10/10 film, overnight)
+
+| Value | Reason |
+|---|---|
+| Render 1280x720, 6 spp (wide) / 8 spp (macro, medium, slow-motion) + OIDN HIGH, fast GI (AO after 1 diffuse bounce), glossy 2 | Measured on the hero cell (single thread, 720p): 8 spp 155 s -> 126 s with fast GI (-19 %), visually equivalent; adaptive sampling gave no gain at these counts. 1080p/8 spp (345 s/frame) would need ~31 h. |
+| Macro cameras stopped down to f/32 and pulled back 1.5-2.2x along their view axis | At 100 mm and ~6 cm focus the thin-lens DOF was sub-millimetre, so every macro cut read as blur. Depth of field at a given magnification depends only on the f-number, so lower magnification + f/32 (no diffraction in a path tracer) makes the connectors, nozzles, joints and needle legible. |
+| Printer cut 2a: 35 mm medium view of the squeegee head over the stencil; cosmetic cut 7b: 20 mm camera inside the inspection dome | The previous low cameras were filled by the mirror-steel blade / the closed dome. |
+| Edit: unsharp mask after the Lanczos upscale (`film.sharpen`) | Restores edge contrast lost to the 720p render and OIDN. |
+
 ## 9. Audio
 
 | Value | Reason |

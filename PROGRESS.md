@@ -27,6 +27,13 @@ limit (the user flagged it); `render/parallel.py` still supports `--worker k/W` 
 
 ## Milestones
 
+- v2 quality pass (2026-11-29, overnight, user feedback "make it a 9 or 10"): self-review of the
+  540p/2-4 spp cut scored it ~6-7/10 (soft, waxy, unreadable macros). Changes: 720p at 6/8 spp with
+  fast GI (ASSUMPTIONS 8c), all macro cameras made legible (f/32, less magnification), printer and
+  cosmetic-inspection cuts reframed, sharpening in the edit. Render runs as a resumable queue
+  (`tools/render_queue.py`, order in `tools/render_queue.txt`); v1 frames kept in `frames/review_v1`
+  as a per-cut fallback for the edit.
+
 - [x] M1 Graybox (full 310 m line + scale frame) -- review/m1/
 - [ ] M2 Robots and takt (motion, plots, collision report, draft cycle videos)
 - [ ] M3 Lookdev (hero assembly cell, 4 review stills)
