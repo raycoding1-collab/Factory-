@@ -43,8 +43,15 @@ jobs:
         run: |
           t=${{ matrix.r[0] }}
           tools/blender/blender -b -P shots/run_segment.py -- --shot $((10#${t:1:2})) --seg ${t:3:1} --profile ${{ inputs.profile }} | tail -1
-          tools/blender/blender -b cache/blend/${t}_${{ inputs.profile }}.blend -P render/render.py -- --start ${{ matrix.r[1] }} \
-            --end ${{ matrix.r[2] }} --out frames/${{ inputs.profile }}/$t --threads 4 --profile ${{ inputs.profile }} | grep "^FRAME"
+          # frame by frame with a timeout and retries: some frames hang on hosted runners (never locally)
+          for f in $(seq ${{ matrix.r[1] }} ${{ matrix.r[2] }}); do
+            for attempt in 1 2 3; do
+              timeout 1500 tools/blender/blender -b cache/blend/${t}_${{ inputs.profile }}.blend -P render/render.py -- --start $f --end $f \
+                --out frames/${{ inputs.profile }}/$t --threads 4 --profile ${{ inputs.profile }} | grep "^FRAME" && break
+              echo "frame $f attempt $attempt timed out or failed"
+            done
+          done
+          ls frames/${{ inputs.profile }}/$t | wc -l
       - uses: actions/upload-artifact@v4
         with:
           name: patch-${{ matrix.r[0] }}-${{ matrix.r[1] }}
