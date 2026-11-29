@@ -48,8 +48,13 @@ def chunks(frames, n):
     if not frames:
         return []
     k = max(1, min(n, len(frames)))
-    size = -(-len(frames) // k)
-    return [frames[i:i + size] for i in range(0, len(frames), size)]
+    q, r = divmod(len(frames), k)              # exactly k near-equal chunks
+    out, i = [], 0
+    for j in range(k):
+        m = q + (1 if j < r else 0)
+        out.append(frames[i:i + m])
+        i += m
+    return out
 
 
 def render_chunk(blend, out, fr, threads, samples=0, res="", profile=""):
