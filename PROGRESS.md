@@ -33,6 +33,15 @@ limit (the user flagged it); `render/parallel.py` still supports `--worker k/W` 
   cosmetic-inspection cuts reframed, sharpening in the edit. Render runs as a resumable queue
   (`tools/render_queue.py`, order in `tools/render_queue.txt`); v1 frames kept in `frames/review_v1`
   as a per-cut fallback for the edit.
+  Result (2026-11-29 08:32 UTC): all 23 cuts re-rendered at 720p (1,290 frames, ~7.5 h on 4 cores;
+  the 2-hour background limit was handled with bounded 10-minute render windows, `tools/render_window.sh`).
+  Cosmetic cut 7b reframed again (exterior dome view, phone rises in); glossy-only reflection cards on every
+  cut but 6c; gradfun deband + unsharp in the edit. Deliverable `release/dark_factory_4k60.mp4`:
+  3840x2160, 60 fps, 46.0 s (2,760 frames), H.264 two-pass 16.0 Mb/s + AAC 320k, 94.5 MB (under GitHub's
+  100 MB file limit; LFS and Releases are unavailable from this environment), sound -16.1 LUFS / -1.2 dBTP
+  measured on the MP4. Tests: 34 passed, 1 skipped (the slow full-station collision sweep deselected;
+  review/m2/collision_report.json: 0 violations on the 6 hero assembly stations). Remaining weak cuts: 3a (board macro still abstract), 8c (shield box
+  dark; door travel reads as opening, see ASSUMPTIONS 8c), 10b (outfeed rail dim). Stills: review/m4/.
 
 - [x] M1 Graybox (full 310 m line + scale frame) -- review/m1/
 - [ ] M2 Robots and takt (motion, plots, collision report, draft cycle videos)
