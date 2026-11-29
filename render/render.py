@@ -23,6 +23,7 @@ def main(argv):
     ap.add_argument("--samples", type=int, default=0)
     ap.add_argument("--step", type=int, default=1)
     ap.add_argument("--res", default="")
+    ap.add_argument("--exec", default="", help="python run with `sc` bound (look-dev experiments)")
     a = ap.parse_args(argv)
     sc = bpy.context.scene
     try:
@@ -37,6 +38,8 @@ def main(argv):
     if a.res:
         w, h = map(int, a.res.split("x"))
         sc.render.resolution_x, sc.render.resolution_y = w, h
+    if a.exec:
+        exec(a.exec, {"sc": sc, "bpy": bpy})
     os.makedirs(a.out, exist_ok=True)
     sc.render.use_persistent_data = True
     for f in range(a.start, a.end + 1, a.step):
