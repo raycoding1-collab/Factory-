@@ -984,7 +984,7 @@ shots:
     segments:
       - {name: a, dur: 1.5, slowmo: 1, anchor: reflow_t, event: board_enter, t_offset: -0.6, lens: 35, fstop: 5.6, ev: 1.0,
          cam: [[0.0, [-3.62, -0.16, 0.948], [-3.25, 0.0, 0.915]], [1.0, [-3.60, -0.15, 0.946], [-3.25, 0.0, 0.915]]]}
-      - {name: b, dur: 1.5, slowmo: 4, anchor: reflow_t, event: liquidus, t_offset: -0.06, lens: 100, fstop: 32.0, macro: true,
+      - {name: b, dur: 1.0, slowmo: 4, anchor: reflow_t, event: liquidus, t_offset: -0.06, lens: 100, fstop: 32.0, macro: true,
          cam: [[0.0, [0.0, -0.09, 0.9519], [0.0, 0.0, 0.9012]], [1.0, [0.003, -0.087, 0.9504], [0.0, 0.0, 0.9012]]]}
       - {name: c, dur: 1.0, slowmo: 1, anchor: aoi_t, event: inspect, t_offset: 0.3, lens: 50, fstop: 5.6,
          cam: [[0.0, [0.22, -0.30, 1.05], [0.0, 0.0, 0.95]], [1.0, [0.20, -0.29, 1.04], [0.0, 0.0, 0.95]]]}

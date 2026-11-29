@@ -16,6 +16,9 @@ on:
         default: "ci"
       release_tag:
         default: ""
+      rebuild:
+        description: "segments whose timing JSON is rebuilt from the current spec before the edit (e.g. a shortened cut)"
+        default: ""
 
 permissions:
   contents: write
@@ -79,6 +82,12 @@ jobs:
           path: .
           run-id: ${{ inputs.base_run }}
           github-token: ${{ secrets.GITHUB_TOKEN }}
+      - name: Rebuild changed segments (timing metadata for the edit and the sound mix)
+        if: ${{ inputs.rebuild != '' }}
+        run: |
+          for t in ${{ inputs.rebuild }}; do
+            tools/blender/blender -b -P shots/run_segment.py -- --shot $((10#${t:1:2})) --seg ${t:3:1} --profile ${{ inputs.profile }} | tail -1
+          done
       - name: Frames on the big temporary disk (16-bit 1080p frames are ~15 GB; / has ~14 GB free)
         run: |
           sudo mkdir -p /mnt/frames/${{ inputs.profile }} && sudo chown -R "$USER" /mnt/frames
