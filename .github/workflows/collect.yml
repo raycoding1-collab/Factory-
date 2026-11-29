@@ -1,0 +1,49 @@
+name: collect-film
+
+# Copies a render-film run's stills (and its MP4s under GitHub's 100 MB file limit) into the branch,
+# so they can be reviewed with a plain git fetch.
+
+on:
+  workflow_dispatch:
+    inputs:
+      run_id:
+        description: "render-film run id"
+        required: true
+      artifact:
+        description: "artifact name (film-ci_preview | film-ci)"
+        default: "film-ci_preview"
+      dest:
+        description: "folder in the repository"
+        default: "review/ci_preview"
+
+permissions:
+  contents: write
+  actions: read
+
+jobs:
+  collect:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/download-artifact@v4
+        with:
+          name: ${{ inputs.artifact }}
+          path: dist
+          run-id: ${{ inputs.run_id }}
+          github-token: ${{ secrets.GITHUB_TOKEN }}
+      - name: Commit stills and small MP4s
+        run: |
+          ls -laR dist | head -50
+          mkdir -p "${{ inputs.dest }}"
+          cp -r dist/stills "${{ inputs.dest }}/"
+          for f in dist/*.mp4; do
+            sz=$(stat -c %s "$f")
+            if [ "$sz" -lt 99000000 ]; then cp "$f" "${{ inputs.dest }}/"; else echo "skip $f ($sz bytes)"; fi
+          done
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add -f "${{ inputs.dest }}"
+          git commit -m "CI: ${{ inputs.artifact }} from run ${{ inputs.run_id }} -> ${{ inputs.dest }}" || exit 0
+          git pull --rebase origin "${GITHUB_REF_NAME}"
+          git push origin "HEAD:${GITHUB_REF_NAME}"

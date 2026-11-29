@@ -104,10 +104,15 @@ jobs:
         with:
           name: segments
           path: .
+      - name: Frames on the big temporary disk (16-bit 1080p frames are ~15 GB; / has ~14 GB free)
+        run: |
+          sudo mkdir -p /mnt/frames/${{ inputs.profile }} && sudo chown -R "$USER" /mnt/frames
+          mkdir -p frames && ln -s /mnt/frames/${{ inputs.profile }} frames/${{ inputs.profile }}
+          df -h / /mnt
       - uses: actions/download-artifact@v4
         with:
           pattern: frames-*
-          path: frames/${{ inputs.profile }}
+          path: /mnt/frames/${{ inputs.profile }}
           merge-multiple: true
       - name: Check every frame is present
         run: |

@@ -3,6 +3,7 @@
 python tools/ci_render.py --profile ci --jobs 60 --job 7
 """
 import argparse
+import json
 import os
 import subprocess
 import sys
@@ -24,6 +25,7 @@ if __name__ == "__main__":
     ranges = plan(a.profile, a.jobs)[0][a.job]
     print("job", a.job, "ranges", ranges, flush=True)
     threads = os.cpu_count() or 4
+    timing = []
     for tag, s, e in ranges:
         t = time.time()
         blend = os.path.join(ROOT, "cache", "blend", f"{tag}_{a.profile}.blend")
@@ -32,4 +34,10 @@ if __name__ == "__main__":
                "--out", out, "--threads", str(threads), "--profile", a.profile]
         subprocess.run(cmd, check=True, stdout=subprocess.DEVNULL)
         n = e - s + 1
-        print(f"{tag} {s}-{e}: {n} frames in {time.time() - t:.0f} s ({(time.time() - t) / n:.1f} s/frame)", flush=True)
+        dt = time.time() - t
+        print(f"{tag} {s}-{e}: {n} frames in {dt:.0f} s ({dt / n:.1f} s/frame)", flush=True)
+        timing.append({"tag": tag, "first": s, "last": e, "seconds": round(dt, 1)})
+    # per-range timings travel with the frames (frames/<profile>/_timing_<job>.json) to re-balance later runs
+    os.makedirs(os.path.join(ROOT, "frames", a.profile), exist_ok=True)
+    with open(os.path.join(ROOT, "frames", a.profile, f"_timing_{a.job:03d}.json"), "w") as f:
+        json.dump(timing, f)
