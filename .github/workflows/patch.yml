@@ -1,0 +1,159 @@
+name: patch-encode
+
+# Re-renders a few frame ranges (scenes rebuilt in-job) and encodes the film from an earlier render-film
+# run's frames plus the patch, then publishes the Release (same encode steps as render.yml).
+
+on:
+  workflow_dispatch:
+    inputs:
+      base_run:
+        description: "render-film run id with the frames"
+        required: true
+      ranges:
+        description: 'JSON list of ["tag", first, last]'
+        default: '[["s04b", 31, 35], ["s04b", 36, 40], ["s04b", 41, 45], ["s04c", 1, 3]]'
+      profile:
+        default: "ci"
+      release_tag:
+        default: ""
+
+permissions:
+  contents: write
+  actions: read
+
+env:
+  PY: tools/blender/venv/bin/python
+
+jobs:
+  patch:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 240
+    strategy:
+      fail-fast: false
+      matrix:
+        r: ${{ fromJSON(inputs.ranges) }}
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.13"
+          cache: pip
+      - run: bash tools/install_blender.sh
+      - name: Build the segment in this job, render the range
+        run: |
+          t=${{ matrix.r[0] }}
+          tools/blender/blender -b -P shots/run_segment.py -- --shot $((10#${t:1:2})) --seg ${t:3:1} --profile ${{ inputs.profile }} | tail -1
+          tools/blender/blender -b cache/blend/${t}_${{ inputs.profile }}.blend -P render/render.py -- --start ${{ matrix.r[1] }} \
+            --end ${{ matrix.r[2] }} --out frames/${{ inputs.profile }}/$t --threads 4 --profile ${{ inputs.profile }} | grep "^FRAME"
+      - uses: actions/upload-artifact@v4
+        with:
+          name: patch-${{ matrix.r[0] }}-${{ matrix.r[1] }}
+          path: frames/${{ inputs.profile }}
+          retention-days: 7
+          compression-level: 0
+
+  encode:
+    needs: patch
+    runs-on: ubuntu-24.04
+    timeout-minutes: 120
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.13"
+          cache: pip
+      - name: Blender (bpy, pinned) + shim, ffmpeg, Inter
+        run: |
+          bash tools/install_blender.sh
+          sudo apt-get update -q && sudo apt-get install -y -q ffmpeg fonts-inter
+      - uses: actions/download-artifact@v4
+        with:
+          name: segments
+          path: .
+          run-id: ${{ inputs.base_run }}
+          github-token: ${{ secrets.GITHUB_TOKEN }}
+      - name: Frames on the big temporary disk (16-bit 1080p frames are ~15 GB; / has ~14 GB free)
+        run: |
+          sudo mkdir -p /mnt/frames/${{ inputs.profile }} && sudo chown -R "$USER" /mnt/frames
+          mkdir -p frames && ln -s /mnt/frames/${{ inputs.profile }} frames/${{ inputs.profile }}
+          df -h / /mnt
+      - uses: actions/download-artifact@v4
+        with:
+          pattern: frames-*
+          path: /mnt/frames/${{ inputs.profile }}
+          merge-multiple: true
+          run-id: ${{ inputs.base_run }}
+          github-token: ${{ secrets.GITHUB_TOKEN }}
+      - uses: actions/download-artifact@v4
+        with:
+          pattern: patch-*
+          path: /mnt/frames/${{ inputs.profile }}
+          merge-multiple: true
+      - name: Check every frame is present
+        run: |
+          $PY - <<'EOF'
+          import json, os, sys
+          sys.path.insert(0, ".")
+          from audio.events import timeline
+          tl, total = timeline("${{ inputs.profile }}")
+          miss = []
+          for s in tl:
+              d = f"frames/${{ inputs.profile }}/{s['tag']}"
+              have = len(os.listdir(d)) if os.path.isdir(d) else 0
+              if have < s["frames"]:
+                  miss.append((s["tag"], have, s["frames"]))
+          print(len(tl), "segments,", round(total, 2), "s; missing:", miss)
+          sys.exit(1 if miss else 0)
+          EOF
+      - name: Sound mix
+        run: $PY audio/mix.py --profile ${{ inputs.profile }}
+      - name: Edit + encode
+        run: |
+          mkdir -p dist
+          if [ "${{ inputs.profile }}" = "ci" ]; then
+            $PY render/edit.py --profile ci_final --film
+            cp out/ci_final/dark_factory_ci_final.mp4 dist/dark_factory_4k60.mp4
+            $PY render/edit.py --profile ci_final --film --target-mb 94
+            cp out/ci_final/dark_factory_ci_final.mp4 dist/dark_factory_4k60_94MB.mp4
+          else
+            $PY render/edit.py --profile ${{ inputs.profile }} --film
+            cp out/${{ inputs.profile }}/dark_factory_${{ inputs.profile }}.mp4 dist/dark_factory_preview_1080p.mp4
+          fi
+          ls -la dist
+      - name: One still per cut + loudness of the final file
+        run: |
+          mkdir -p dist/stills
+          $PY - <<'EOF'
+          import subprocess, sys
+          sys.path.insert(0, ".")
+          from audio.events import timeline
+          tl, _ = timeline("${{ inputs.profile }}")
+          for s in tl:
+              f = s["frames"] // 2
+              subprocess.run(["ffmpeg", "-y", "-loglevel", "error", "-i", f"frames/${{ inputs.profile }}/{s['tag']}/f_{f:04d}.png",
+                              "-q:v", "2", f"dist/stills/{s['tag']}.jpg"], check=True)
+          EOF
+          for f in dist/*.mp4; do
+            echo "$f"; ffprobe -v error -show_entries format=duration,size -show_entries stream=codec_name,width,height,r_frame_rate -of compact "$f"
+            ffmpeg -hide_banner -nostats -i "$f" -vn -af ebur128=peak=true -f null - 2>&1 | grep -E "^\s+(I|Peak):"
+          done | tee -a "$GITHUB_STEP_SUMMARY"
+      - uses: actions/upload-artifact@v4
+        with:
+          name: film-${{ inputs.profile }}
+          path: dist
+          retention-days: 30
+          compression-level: 0
+      - name: Publish Release
+        if: ${{ inputs.release_tag != '' }}
+        env:
+          GH_TOKEN: ${{ github.token }}
+          TAG: ${{ inputs.release_tag }}
+        run: |
+          if gh release view "$TAG" -R "${{ github.repository }}" > /dev/null 2>&1; then
+            gh release upload "$TAG" dist/*.mp4 -R "${{ github.repository }}" --clobber
+          else
+            gh release create "$TAG" dist/*.mp4 -R "${{ github.repository }}" --target "${{ github.ref_name }}" \
+              --title "Dark factory line, $TAG (4K 60 fps)" \
+              --notes "Rendered by workflow run ${{ github.run_id }}: render jobs of run ${{ inputs.base_run }} + patch on GitHub-hosted runners, profile ${{ inputs.profile }}."
+          fi
+          gh release view "$TAG" -R "${{ github.repository }}" --json assets --jq '.assets[] | {name, size, url}'
