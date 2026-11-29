@@ -30,7 +30,8 @@ for i in ins: args += ["-i", i]
 n = len(ins); cols = 4
 while n % cols: args += ["-i", ins[-1]]; n += 1
 rows = n // cols
-fg = ";".join(f"{''.join(f'[{r*cols+c}]' for c in range(cols))}hstack=inputs={cols}[r{r}]" for r in range(rows))
+fg = ";".join(f"[{i}]scale=640:360[s{i}]" for i in range(n)) + ";"
+fg += ";".join(f"{''.join(f'[s{r*cols+c}]' for c in range(cols))}hstack=inputs={cols}[r{r}]" for r in range(rows))
 fg += ";" + "".join(f"[r{r}]" for r in range(rows)) + f"vstack=inputs={rows},scale=1920:-1"
 subprocess.run(args + ["-filter_complex", fg, "-pix_fmt", "rgb24", "review/m4/m4_all_cuts.png"], check=True)
 e = next(s for s in tl if s["tag"] == "s06e")
