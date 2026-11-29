@@ -204,3 +204,43 @@ def servo_curve(q, times, vmax):
     dt = np.gradient(np.asarray(times, dtype=float))
     v = np.abs(np.gradient(q, axis=0)) / dt[:, None]
     return [float(x) for x in np.max(v / np.asarray(vmax)[None, :], axis=1)]
+
+
+def reflection_cards(sc):
+    """Product-film reflection strips: rectangular area lights placed around the camera's focus point,
+    visible ONLY to glossy rays (no diffuse light, not seen by camera), so metal / glass edges get crisp
+    highlight lines while the lights-out exposure of the scene is unchanged. Sized and placed in units of
+    the focus distance; radiance from the spec so highlights read the same at macro and wide scale."""
+    import bpy
+    cfg = S()["lighting"].get("reflection_cards")
+    if not cfg or sc.camera is None:
+        return
+    f0 = sc.frame_current
+    sc.frame_set((sc.frame_start + sc.frame_end) // 2)
+    cam = sc.camera
+    Mw = cam.matrix_world
+    R3 = Mw.to_3x3()
+    right, up, back = (np.array(R3.col[i]) for i in range(3))
+    loc = np.array(Mw.translation)
+    F = max(cam.data.dof.focus_distance, cfg["min_focus_m"])
+    tgt = loc - back * F
+    c = coll("REFLECT")
+    for i, k in enumerate(cfg["cards"]):
+        o = np.asarray(k["offset"], dtype=float) * F
+        p = tgt + right * o[0] + up * o[1] + back * o[2]
+        w, h = k["size"][0] * F, k["size"][1] * F
+        ld = bpy.data.lights.new(f"refcard{i}", "AREA")
+        ld.shape = "RECTANGLE"
+        ld.size, ld.size_y = w, h
+        ld.energy = cfg["radiance"] * math.pi * w * h
+        ld.color = tuple(cfg.get("color", (1, 1, 1)))
+        ob = bpy.data.objects.new(f"refcard{i}", ld)
+        c.objects.link(ob)
+        ob.location = p
+        ob.rotation_euler = look_at_euler(p, tgt, roll=k.get("roll", 0.0))
+        ob.visible_camera = False
+        ob.visible_diffuse = False
+        ob.visible_transmission = False
+        ob.visible_volume_scatter = False
+        ob.visible_glossy = True
+    sc.frame_set(f0)

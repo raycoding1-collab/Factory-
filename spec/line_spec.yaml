@@ -461,6 +461,13 @@ motion:
 # 7. Lighting and look
 # -----------------------------------------------------------------------------
 lighting:
+  reflection_cards:                  # A: glossy-only strip lights around the focus point (product-film practice)
+    radiance: 4.0                    # W/m^2/sr-equivalent; LED strips are 2.5
+    min_focus_m: 0.15
+    cards:                           # offsets/sizes in focus distances: [right, up, toward camera]
+      - {offset: [0.0, 0.9, -1.2], size: [2.0, 0.10]}    # long strip above-behind: top-edge highlights
+      - {offset: [-1.4, 0.6, -0.2], size: [0.10, 1.4]}   # vertical strip left: side-face highlights
+      - {offset: [1.2, 1.0, 0.6], size: [0.6, 0.6]}      # square upper right, camera side: broad sheen
   mode: lights_out                   # lights_out | lit
   exposure_ev:
     lights_out: 0.0
