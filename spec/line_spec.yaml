@@ -914,6 +914,7 @@ smt_detail:
 film:
   ref_serial: 5000
   sharpen: {size: 5, amount: 0.45}   # unsharp mask after the Lanczos upscale (720p render -> 1080p/4K edit)
+  deband: {strength: 3.0, radius: 32}  # gradfun at render resolution, before the upscale: removes 8-bit contour banding on soft defocused gradients
   end_card_s: 3.0
   stats:
     - ["310 m", "line length"]

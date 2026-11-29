@@ -133,7 +133,9 @@ def film(profile, audio=True, target_mb=None):
         hud = hud_filters(seg, W, H, tmp)
         shp = sp["film"].get("sharpen")
         us = f",unsharp={shp['size']}:{shp['size']}:{shp['amount']}" if shp else ""
-        ch = f"[{k}:v]fps={fps},scale={W}:{H}:flags=lanczos{us},setsar=1" + ("," + ",".join(hud) if hud else "") + f",format=yuv420p[v{k}]"
+        db = sp["film"].get("deband")
+        gf = f",gradfun=strength={db['strength']}:radius={db['radius']}" if db else ""
+        ch = f"[{k}:v]fps={fps}{gf},scale={W}:{H}:flags=lanczos{us},setsar=1" + ("," + ",".join(hud) if hud else "") + f",format=yuv420p[v{k}]"
         chains.append(ch)
         k += 1
     ec = sp["film"]["end_card_s"]
