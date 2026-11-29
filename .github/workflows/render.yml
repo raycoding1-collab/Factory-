@@ -39,7 +39,7 @@ jobs:
       - name: Blender (bpy, pinned) + shim
         run: bash tools/install_blender.sh
       - name: Build every segment scene
-        run: $PY tools/ci_build.py --profile ${{ inputs.profile }}
+        run: $PY tools/ci_build.py --profile ${{ inputs.profile }} --jobs 1   # sequential: segments share generated texture files
       - name: Plan the render matrix
         id: plan
         run: |
