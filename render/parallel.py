@@ -52,9 +52,11 @@ def chunks(frames, n):
     return [frames[i:i + size] for i in range(0, len(frames), size)]
 
 
-def render_chunk(blend, out, fr, threads, samples=0, res=""):
+def render_chunk(blend, out, fr, threads, samples=0, res="", profile=""):
     cmd = [BLENDER, "-b", blend, "-P", os.path.join(ROOT, "render", "render.py"), "--", "--start", str(fr[0]), "--end", str(fr[-1]),
            "--out", out, "--threads", str(threads)]
+    if profile:
+        cmd += ["--profile", profile]
     if samples:
         cmd += ["--samples", str(samples)]
     if res:
@@ -109,7 +111,7 @@ def main(argv=None):
         t0 = time.time()
         done = 0
         with cf.ThreadPoolExecutor(max_workers=jobs) as ex:
-            futs = [ex.submit(render_chunk, blend, out, ck, threads, a.samples, a.res) for ck in cks]
+            futs = [ex.submit(render_chunk, blend, out, ck, threads, a.samples, a.res, a.profile) for ck in cks]
             for fu in cf.as_completed(futs):
                 fr, ok, err, dt = fu.result()
                 done += len(fr)

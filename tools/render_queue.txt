@@ -1,0 +1,18 @@
+# v2 quality pass, render order (w = wide samples, m = macro samples)
+s06c m
+s06a w
+s06e w
+s06f w
+s08b m
+s02c m
+s04c m
+s05a w
+s07a w
+s07b w
+s08a w
+s08c w
+s10a w
+s10b w
+s04a w
+s09a w
+s01a w

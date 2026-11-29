@@ -41,7 +41,29 @@ def main(argv):
     par = old.parent
     W = np.eye(4) if (par is not None or not a.station) else station_world(a.station)
     os.makedirs(a.out, exist_ok=True)
-    for i, (lens, fstop, p, t) in enumerate(json.loads(a.cams)):
+    for i, cand in enumerate(json.loads(a.cams)):
+        if cand[0] == "rel":
+            # ["rel", k, fstop, lens]: pull the segment's own camera back along its view axis by k
+            _, k, fstop, lens = cand
+            Mw = old.matrix_world
+            F = old.data.dof.focus_distance
+            loc = np.array(Mw.translation)
+            fwd = -np.array(Mw.to_3x3().col[2])
+            tgt = loc + fwd * F
+            cd = old.data.copy()
+            cd.animation_data_clear()
+            cd.lens, cd.dof.aperture_fstop = lens or old.data.lens, fstop
+            cam = bpy.data.objects.new(f"TEST{i}", cd)
+            sc.collection.objects.link(cam)
+            cam.matrix_world = Mw.copy()
+            cam.location = tgt - fwd * F * k
+            cd.dof.focus_distance = F * k
+            sc.camera = cam
+            sc.render.filepath = os.path.join(a.out, f"c{i}.png")
+            bpy.ops.render.render(write_still=True)
+            print("CAM", i, sc.render.filepath, flush=True)
+            continue
+        lens, fstop, p, t = cand
         cd = old.data.copy()
         cd.animation_data_clear()
         cd.lens, cd.dof.aperture_fstop = lens, fstop
