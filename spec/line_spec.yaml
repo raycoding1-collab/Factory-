@@ -906,6 +906,7 @@ smt_detail:
 # -----------------------------------------------------------------------------
 film:
   ref_serial: 5000
+  sharpen: {size: 5, amount: 0.45}   # unsharp mask after the Lanczos upscale (720p render -> 1080p/4K edit)
   end_card_s: 3.0
   stats:
     - ["310 m", "line length"]

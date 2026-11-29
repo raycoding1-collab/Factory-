@@ -86,6 +86,12 @@ def frame_profile(profile):
 
 def seg_input(seg, profile):
     d = os.path.join(ROOT, "frames", frame_profile(profile), seg["tag"])
+    n = seg["info"].get("frames") or 0
+    have = len(os.listdir(d)) if os.path.isdir(d) else 0
+    v1 = os.path.join(ROOT, "frames", frame_profile(profile) + "_v1", seg["tag"])
+    if have < n and os.path.isdir(v1) and len(os.listdir(v1)) >= n:
+        print("edit: falling back to v1 frames for", seg["tag"], f"({have}/{n} v2 frames)")
+        d = v1
     return ["-framerate", str(seg["fps"]), "-start_number", "1", "-i", os.path.join(d, "f_%04d.png")]
 
 
@@ -125,7 +131,9 @@ def film(profile, audio=True, target_mb=None):
     for seg in tl:
         args += seg_input(seg, profile)
         hud = hud_filters(seg, W, H, tmp)
-        ch = f"[{k}:v]fps={fps},scale={W}:{H}:flags=lanczos,setsar=1" + ("," + ",".join(hud) if hud else "") + f",format=yuv420p[v{k}]"
+        shp = sp["film"].get("sharpen")
+        us = f",unsharp={shp['size']}:{shp['size']}:{shp['amount']}" if shp else ""
+        ch = f"[{k}:v]fps={fps},scale={W}:{H}:flags=lanczos{us},setsar=1" + ("," + ",".join(hud) if hud else "") + f",format=yuv420p[v{k}]"
         chains.append(ch)
         k += 1
     ec = sp["film"]["end_card_s"]
