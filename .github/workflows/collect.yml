@@ -10,7 +10,7 @@ on:
         description: "render-film run id"
         required: true
       artifact:
-        description: "artifact name (film-ci_preview | film-ci)"
+        description: "artifact name (film-ci_preview | film-ci | frames = stills from the raw frames)"
         default: "film-ci_preview"
       dest:
         description: "folder in the repository"
@@ -27,17 +27,38 @@ jobs:
     steps:
       - uses: actions/checkout@v4
       - uses: actions/download-artifact@v4
+        if: ${{ inputs.artifact != 'frames' }}
         with:
           name: ${{ inputs.artifact }}
           path: dist
           run-id: ${{ inputs.run_id }}
           github-token: ${{ secrets.GITHUB_TOKEN }}
+      - uses: actions/download-artifact@v4
+        if: ${{ inputs.artifact == 'frames' }}
+        with:
+          pattern: frames-*
+          path: frames
+          merge-multiple: true
+          run-id: ${{ inputs.run_id }}
+          github-token: ${{ secrets.GITHUB_TOKEN }}
+      - name: Stills from raw frames (artifact=frames, e.g. when the encode job did not run)
+        if: ${{ inputs.artifact == 'frames' }}
+        run: |
+          sudo apt-get update -q && sudo apt-get install -y -q ffmpeg
+          mkdir -p dist/stills
+          for d in frames/s*/; do
+            t=$(basename "$d"); n=$(ls "$d" | wc -l); m=$(( (n + 1) / 2 ))
+            f=$(ls "$d" | sort | sed -n "${m}p")
+            ffmpeg -y -loglevel error -i "$d/$f" -q:v 2 "dist/stills/$t.jpg"
+          done
+          cp frames/_timing_*.json dist/ 2>/dev/null || true
       - name: Commit stills and small MP4s
         run: |
           ls -laR dist | head -50
           mkdir -p "${{ inputs.dest }}"
           cp -r dist/stills "${{ inputs.dest }}/"
-          for f in dist/*.mp4; do
+          cp dist/_timing_*.json "${{ inputs.dest }}/" 2>/dev/null || true
+          for f in $(ls dist/*.mp4 2>/dev/null); do
             sz=$(stat -c %s "$f")
             if [ "$sz" -lt 99000000 ]; then cp "$f" "${{ inputs.dest }}/"; else echo "skip $f ($sz bytes)"; fi
           done
