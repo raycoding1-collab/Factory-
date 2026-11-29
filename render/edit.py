@@ -145,10 +145,13 @@ def film(profile, audio=True, target_mb=None):
     fg = ";".join(chains + [concat])
     script = os.path.join(tmp, f"film_{profile}.fg")
     open(script, "w").write(fg)
-    args += ["-filter_complex_script", script, "-map", "[vout]"]
     wav = os.path.join(ROOT, "out", "audio", f"film_{frame_profile(profile)}.wav")
-    if audio and os.path.exists(wav):
-        args += ["-i", wav, "-map", f"{k}:a", "-c:a", "aac", "-b:a", f"{sp['render']['encode']['audio_bitrate_k']}k", "-shortest"]
+    snd = audio and os.path.exists(wav)
+    if snd:
+        args += ["-i", wav]                        # every input before the filter graph and the output maps
+    args += ["-filter_complex_script", script, "-map", "[vout]"]
+    if snd:
+        args += ["-map", f"{k}:a", "-c:a", "aac", "-b:a", f"{sp['render']['encode']['audio_bitrate_k']}k", "-shortest"]
     out = os.path.join(ROOT, "out", profile)
     os.makedirs(out, exist_ok=True)
     mp4 = os.path.join(out, f"dark_factory_{profile}.mp4")
