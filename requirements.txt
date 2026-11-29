@@ -1,0 +1,7 @@
+# exact versions used locally (tools/blender/venv, Python 3.13.18) and in CI
+bpy==5.2.5
+numpy==2.5.5
+scipy==1.18.1
+pillow==13.0.0
+PyYAML==6.0.4
+pytest==9.2.0

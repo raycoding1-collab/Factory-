@@ -13,7 +13,7 @@ if [ ! -x "$DEST/venv/bin/python" ]; then
   "$PY" -m venv "$DEST/venv"
 fi
 "$DEST/venv/bin/pip" install -q --upgrade pip
-"$DEST/venv/bin/pip" install -q "bpy==$BPY_VERSION" numpy scipy matplotlib pyyaml pytest
+"$DEST/venv/bin/pip" install -q -r "$HERE/../requirements.txt"   # pinned (bpy, numpy, scipy, pillow, pyyaml, pytest)
 cp "$HERE/blender_wrapper.py" "$DEST/blender_wrapper.py"
 cat > "$DEST/blender" <<'WRAP'
 #!/usr/bin/env bash

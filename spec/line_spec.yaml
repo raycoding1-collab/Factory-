@@ -468,10 +468,10 @@ lighting:
       - {offset: [0.0, 0.9, -1.2], size: [2.0, 0.10]}    # long strip above-behind: top-edge highlights
       - {offset: [-1.4, 0.6, -0.2], size: [0.10, 1.4]}   # vertical strip left: side-face highlights
       - {offset: [1.2, 1.0, 0.6], size: [0.6, 0.6]}      # square upper right, camera side: broad sheen
-  mode: lights_out                   # lights_out | lit
+  mode: lit                          # lights_out | lit  (v3: lit clean room; the dark hall with spotlight pools read as a dream)
   exposure_ev:
     lights_out: 0.0
-    lit: -2.2
+    lit: -0.8                        # v3: -2.2 left the lit room grey
   lit:
     ceiling_lux_equiv: 1000          # A: bright white clean room
     panel_strength: 22.0             # A: emission W/m^2-equivalent for FFU light panels
@@ -498,9 +498,9 @@ look:
   view_transform: AgX
   look: "AgX - Medium High Contrast"
   glare_threshold: 1.0               # A
-  glare_strength: 0.08               # A
-  vignette: 0.14                     # A
-  chromatic_aberration: 0.0035       # A (lens distortion dispersion)
+  glare_strength: 0.05               # A (v3: 0.08 bloomed like a dream)
+  vignette: 0.07                     # A (v3: was 0.14)
+  chromatic_aberration: 0.001        # A (lens distortion dispersion; v3: was 0.0035)
   grain: 0.015                       # 1-2 %
   sensor_width_mm: 36.0
   shutter: 0.5                       # 180 degree shutter
@@ -548,6 +548,41 @@ render:
       motion_blur: true
       compositor: true
       png_depth: 16
+    ci:                              # v3: GitHub Actions render (public repo: 20 runners x 4 vCPU at once), native 1080p
+      resolution: [1920, 1080]
+      edit_resolution: [1920, 1080]
+      fps: 30
+      fps_macro: 30
+      wide_lens_mm: 50
+      engine: CYCLES
+      samples: 16                    # 2.7x the v2 wide samples
+      samples_macro: 24              # 3x the v2 macro samples
+      adaptive_threshold: 0.03
+      denoise: true
+      denoise_quality: HIGH
+      motion_blur: true
+      compositor: true
+      png_depth: 16
+    ci_preview:                      # v3: fast whole-film look check on the runners
+      resolution: [960, 540]
+      edit_resolution: [1920, 1080]
+      fps: 30
+      fps_macro: 30
+      wide_lens_mm: 50
+      engine: CYCLES
+      samples: 4
+      samples_macro: 4
+      adaptive_threshold: 0.05
+      denoise: true
+      denoise_quality: HIGH
+      motion_blur: true
+      compositor: true
+      png_depth: 16
+    ci_final:                        # edit-only: 4K 60 fps deliverable from the ci frames (Lanczos 1080p -> 2160p)
+      resolution: [3840, 2160]
+      fps: 60
+      render_from: ci
+      upscale: lanczos
   light_paths:                       # A
     max_bounces: 6
     diffuse: 1                       # budget: with fast_gi the 2nd+ diffuse bounce becomes AO (-29 % time, measured)
@@ -584,7 +619,7 @@ audio:
   conveyor_level_db: -34             # A
   servo_base_hz: 520                 # A
   servo_level_db: -26                # A
-  slowmo_pitch_factor: 0.5           # A: one octave down for slow-motion segments
+  slowmo_pitch_factor: 1.0           # v3: real pitch in slow motion (an octave down sounded dreamlike)
 
 # -----------------------------------------------------------------------------
 # 10. Line layout: stations in flow order (x increases downstream).
@@ -805,6 +840,7 @@ build:
     foot_h_m: 0.06
     stack_seg_m: [0.05, 0.055]       # diameter, height per segment
     led_strip_strength: 2.5          # A
+    lit_panel_w_per_m2: 40.0         # A (v3, lit mode): machine-interior LED ceiling panel, area-light power per m^2 of cell roof
     far_window_glow: 0.006           # A: distant machine windows (emit level of led_white)
   stage_colors:                      # graybox colour code per stage
     1: [0.20, 0.45, 0.80]
@@ -922,7 +958,7 @@ film:
     - ["6 s", "one phone every"]
   hud: true
   screen_page_s: 2.0                 # A: HMI dashboards refresh every 2 s
-  dust_specks: 220                   # A: specks scattered in the hero work-light volume
+  dust_specks: 0                     # v3: none (floating specks added to the dream feel; a clean room has none visible)
 shots:
   - id: 1
     title: "Establishing"

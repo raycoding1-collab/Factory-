@@ -147,4 +147,10 @@ def cell(name, L, D, H, c, stage=1, detail="medium", label=None, front=1.0, base
         for sy in (-1, 1):
             o = box(f"{name}_ledbar{sy}", (L - 0.12, 0.02, 0.012), (0, sy * (D / 2 - 0.06), H - 0.05), c, M("led_white"), parent=root)
             emit(o, S()["build"]["cell"]["led_strip_strength"] / S()["emissive"]["led_white"]["strength"])
+        if S()["lighting"]["mode"] == "lit":
+            # lit clean room: the machine's own white LED ceiling panel under the roof, pointing down
+            from build.lighting import area_light
+            pw = S()["build"]["cell"]["lit_panel_w_per_m2"] * (L - 0.1) * (D - 0.1)
+            area_light(f"{name}_ceilpanel", c, (0, 0, H - 0.03), (0, 0, 0), L - 0.1, pw, color=(0.97, 0.98, 1.0), size_y=D - 0.1,
+                       parent=root)
     return parts
