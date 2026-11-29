@@ -10,8 +10,8 @@ for j in out/segments/s*_review.json; do
   t=$(basename "$j" _review.json); $BL -b -P shots/run_segment.py -- --shot $((10#${t:1:2})) --seg ${t:3:1} --profile review > /dev/null 2>&1 || true
 done
 $PY audio/mix.py --profile review
-$PY render/edit.py --profile review --film
 $PY render/edit.py --profile final --film --target-mb 94
+$PY render/edit.py --profile review --film
 mkdir -p release review/m4
 cp out/final/dark_factory_final.mp4 release/dark_factory_4k60.mp4
 # M4 stills: one frame per cut (8-bit), plus the 4th M3 still from the back-glass cut

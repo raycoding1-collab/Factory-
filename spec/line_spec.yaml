@@ -538,7 +538,7 @@ render:
     final:                           # edit-only profile: 4K 60 fps deliverable from the review frames
       resolution: [3840, 2160]
       fps: 60
-      render_from: review            # budget trade-off 4 (beyond the brief's list): 1080p render, Lanczos to 4K
+      render_from: review            # budget trade-off 4 (beyond the brief's list): 720p render (v2), Lanczos + sharpen to 4K
       upscale: lanczos
       engine: CYCLES
       samples: 8

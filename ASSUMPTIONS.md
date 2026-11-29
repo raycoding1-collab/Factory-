@@ -137,8 +137,12 @@ from the researched brief; this file explains each one. Grouped by spec section.
 |---|---|
 | Render 1280x720, 6 spp (wide) / 8 spp (macro, medium, slow-motion) + OIDN HIGH, fast GI (AO after 1 diffuse bounce), glossy 2 | Measured on the hero cell (single thread, 720p): 8 spp 155 s -> 126 s with fast GI (-19 %), visually equivalent; adaptive sampling gave no gain at these counts. 1080p/8 spp (345 s/frame) would need ~31 h. |
 | Macro cameras stopped down to f/32 and pulled back 1.5-2.2x along their view axis | At 100 mm and ~6 cm focus the thin-lens DOF was sub-millimetre, so every macro cut read as blur. Depth of field at a given magnification depends only on the f-number, so lower magnification + f/32 (no diffraction in a path tracer) makes the connectors, nozzles, joints and needle legible. |
-| Printer cut 2a: 35 mm medium view of the squeegee head over the stencil; cosmetic cut 7b: 20 mm camera inside the inspection dome | The previous low cameras were filled by the mirror-steel blade / the closed dome. |
+| Printer cut 2a: 35 mm medium view of the squeegee head over the stencil | The previous low cameras were filled by the mirror-steel blade. |
+| Cosmetic cut 7b: 35 mm exterior 3/4 view of the dome, starting 0.55 s before the first capture | The in-dome camera only saw the interior lit during the 12 ms strobes (mostly black frames); outside, the phone is seen rising on the lifter into the dome. |
+| Glossy-only reflection cards (`lighting.reflection_cards`, render time, placed in units of the focus distance) | Product-photography highlights on glass and metal edges without changing the diffuse light or the lights-out look. Every cut except 6c (rendered before the cards existed). |
+| Edit: `gradfun` deband at render resolution before the upscale (`film.deband`, strength 3, radius 32) | 8-bit frames showed contour bands on soft defocused gradients; the filter changes any pixel by at most 2 of 255 levels and leaves detail alone. |
 | Edit: unsharp mask after the Lanczos upscale (`film.sharpen`) | Restores edge contrast lost to the 720p render and OIDN. |
+| Known: the RF shield-box door panel (cut 8c) travels down to reveal the box interior, so in the cut it reads as the door opening | Fixing it needs a full-height door stroke, which collides with the second rack row; left for a later pass. |
 
 ## 9. Audio
 
