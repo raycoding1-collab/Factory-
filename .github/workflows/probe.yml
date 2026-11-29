@@ -10,6 +10,13 @@ on:
       frames:
         description: "space-separated tag:frame list"
         default: "s04b:33 s04a:33"
+      from_run:
+        description: "render the segment scenes of this render-film run instead of rebuilding them"
+        default: ""
+
+permissions:
+  contents: read
+  actions: read
 
 jobs:
   probe:
@@ -22,13 +29,23 @@ jobs:
           python-version: "3.13"
           cache: pip
       - run: bash tools/install_blender.sh
+      - uses: actions/download-artifact@v4
+        if: ${{ inputs.from_run != '' }}
+        with:
+          name: segments
+          path: .
+          run-id: ${{ inputs.from_run }}
+          github-token: ${{ secrets.GITHUB_TOKEN }}
       - name: CPU
         run: lscpu | head -20; nproc; free -g
       - name: Build + render with full log
         run: |
           for tf in ${{ inputs.frames }}; do
             t=${tf%%:*}; f=${tf##*:}
-            tools/blender/blender -b -P shots/run_segment.py -- --shot $((10#${t:1:2})) --seg ${t:3:1} --profile ${{ inputs.profile }} | tail -1
+            if [ -z "${{ inputs.from_run }}" ]; then
+              tools/blender/blender -b -P shots/run_segment.py -- --shot $((10#${t:1:2})) --seg ${t:3:1} --profile ${{ inputs.profile }} | tail -1
+            fi
+            ls -la cache/blend/${t}_${{ inputs.profile }}.blend
             /usr/bin/time -v tools/blender/blender -b cache/blend/${t}_${{ inputs.profile }}.blend -P render/render.py -- \
               --start $f --end $f --out probe/$t --threads 4 --profile ${{ inputs.profile }} > probe_$t.log 2> probe_$t.time || true
             echo "=== $t frame $f"; grep -E "FRAME|Synchroniz|Updating|BVH|Building|Path Tracing|Denois|Sample" probe_$t.log | awk 'NR%25==1' | tail -40
