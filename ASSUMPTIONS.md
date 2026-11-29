@@ -144,6 +144,16 @@ from the researched brief; this file explains each one. Grouped by spec section.
 | Edit: unsharp mask after the Lanczos upscale (`film.sharpen`) | Restores edge contrast lost to the 720p render and OIDN. |
 | Known: the RF shield-box door panel (cut 8c) travels down to reveal the box interior, so in the cut it reads as the door opening | Fixing it needs a full-height door stroke, which collides with the second rack row; left for a later pass. |
 
+### 8d. v3: de-dreamed look + GitHub Actions render (user: "the video feels like some weird dream")
+
+| Value | Reason |
+|---|---|
+| `lighting.mode: lit` (bright clean room, exposure -0.8) instead of `lights_out` | The near-black hall (world 0.0004) with spotlight pools made machines float in black voids, which read as a dream. Real footage of unmanned lines shows lit white rooms; "lights-out" describes the unmanned operation. |
+| Machine-interior LED ceiling panel per cell in lit mode (`build.cell.lit_panel_w_per_m2: 40`, area light under the roof) | Real machines light their own work area; the two 2 cm LED strips left the cell interiors black. An area light is also far less noisy than emissive strips. |
+| No dust specks; glare 0.05, vignette 0.07, chromatic aberration 0.001 | Floating specks, bloom, dark corners and colour fringes all added to the dreamlike feel. |
+| Slow-motion sound at real pitch (`slowmo_pitch_factor: 1.0`) | Octave-down machine sound in slow motion is a classic dream cue. |
+| Render on GitHub-hosted runners (`.github/workflows/render.yml`): 20 jobs at once (public repository: free, 4 vCPU / 16 GB each), more jobs run in rounds; contiguous cost-balanced frame ranges per job (`tools/ci_plan.py`, costs from the v2 render log) | 20x the cores of the 4-core session container, so the film renders natively at 1080p with 16 (wide) / 24 (macro) samples (`ci` profile) in about 2-3 hours instead of 720p/6-8 spp overnight. The encode job publishes the 4K60 film as a GitHub Release (allowed to the workflow token), which the brief asked for. |
+
 ## 9. Audio
 
 | Value | Reason |
