@@ -1,0 +1,36 @@
+name: render-probe
+
+# Renders single frames of chosen segments on a hosted runner with Blender's full log (timing diagnosis).
+
+on:
+  workflow_dispatch:
+    inputs:
+      profile:
+        default: "ci_preview"
+      frames:
+        description: "space-separated tag:frame list"
+        default: "s04b:33 s04a:33"
+
+jobs:
+  probe:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 60
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.13"
+          cache: pip
+      - run: bash tools/install_blender.sh
+      - name: CPU
+        run: lscpu | head -20; nproc; free -g
+      - name: Build + render with full log
+        run: |
+          for tf in ${{ inputs.frames }}; do
+            t=${tf%%:*}; f=${tf##*:}
+            tools/blender/blender -b -P shots/run_segment.py -- --shot $((10#${t:1:2})) --seg ${t:3:1} --profile ${{ inputs.profile }} | tail -1
+            /usr/bin/time -v tools/blender/blender -b cache/blend/${t}_${{ inputs.profile }}.blend -P render/render.py -- \
+              --start $f --end $f --out probe/$t --threads 4 --profile ${{ inputs.profile }} > probe_$t.log 2> probe_$t.time || true
+            echo "=== $t frame $f"; grep -E "FRAME|Synchroniz|Updating|BVH|Building|Path Tracing|Denois|Sample" probe_$t.log | awk 'NR%25==1' | tail -40
+            grep -E "Elapsed|Maximum resident" probe_$t.time
+          done
