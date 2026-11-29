@@ -4,8 +4,11 @@ set -e
 cd "$(dirname "$0")/.."
 PY=tools/blender/venv/bin/python
 BL=tools/blender/blender
-# refresh segment metadata built before the camera export existed (re-saves identical .blend files)
-for t in a b c d e f; do $BL -b -P shots/run_segment.py -- --shot 6 --seg $t --profile review > /dev/null 2>&1 || true; done
+# refresh segment metadata built before the camera export existed (only segments missing cam_mid)
+for j in out/segments/s*_review.json; do
+  grep -q cam_mid "$j" && continue
+  t=$(basename "$j" _review.json); $BL -b -P shots/run_segment.py -- --shot $((10#${t:1:2})) --seg ${t:3:1} --profile review > /dev/null 2>&1 || true
+done
 $PY audio/mix.py --profile review
 $PY render/edit.py --profile review --film
 $PY render/edit.py --profile final --film --target-mb 94
@@ -19,9 +22,9 @@ from audio.events import timeline
 tl, _ = timeline("review")
 ins = []
 for s in tl:
-    d = f"frames/review/{s['tag']}"
     f = s["frames"] // 2
-    ins.append(f"{d}/f_{f:04d}.png")
+    p = f"frames/review/{s['tag']}/f_{f:04d}.png"
+    ins.append(p if os.path.exists(p) else p.replace("frames/review/", "frames/review_v1/"))
 args = ["ffmpeg", "-y", "-loglevel", "error"]
 for i in ins: args += ["-i", i]
 n = len(ins); cols = 4
